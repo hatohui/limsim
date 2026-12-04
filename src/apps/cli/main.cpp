@@ -10,11 +10,11 @@ using TickDuration = std::chrono::duration<double, std::ratio<1, 60>>;
 struct EngineClock
 {
     Duration elapsed_time;
-    Duration simulation_time;
+    Duration simulated_time;
     Duration accumulated_time;
     Duration max_frame_time;
-    Duration min_frame_time;
     Duration delta_time;
+    double time_scale;
     Duration timestep_duration;
 };
 
@@ -41,6 +41,7 @@ static void simulate(EngineState& state, EngineClock& clock)
         << " | Position: " << state.position
         << " | Velocity: " << state.velocity
         << " | Elapsed: " << clock.elapsed_time.count()
+        << " | Simulated: " << clock.simulated_time.count()
         << '\n';
 }
 
@@ -53,12 +54,12 @@ void start()
 {
     EngineClock clock = {
         .elapsed_time = 0ms,
-        .simulation_time = 0ms,
+        .simulated_time = 0ms,
         .accumulated_time = 0ms,
         .max_frame_time = 250ms,
-        .min_frame_time = 10ms,
         .delta_time = 0ms,
-        .timestep_duration = TickDuration{1}
+        .time_scale = 0.5,
+        .timestep_duration = TickDuration{1},
     };
 
     EngineState state = {
@@ -79,7 +80,7 @@ void start()
 
         clock.delta_time = time_frame;
         clock.elapsed_time += clock.delta_time;
-        clock.accumulated_time += time_frame;
+        clock.accumulated_time += time_frame * clock.time_scale;
 
         while (clock.accumulated_time >= clock.timestep_duration)
         {
@@ -90,6 +91,7 @@ void start()
             }
 
             update(state, clock);
+            clock.simulated_time += clock.timestep_duration;
             clock.accumulated_time -= clock.timestep_duration;
         }
 
