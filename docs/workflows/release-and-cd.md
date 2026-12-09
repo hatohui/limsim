@@ -21,8 +21,7 @@ Configure credentials in GitHub Settings → Secrets and variables → Actions:
   - Personal license: `UNITY_EMAIL` and `UNITY_PASSWORD` (Unity ID with email/password login and 2FA disabled; dedicated CI account recommended; no `.ulf` file needed on `game-ci/unity-builder@v6`).
   - Pro/Enterprise license: `UNITY_EMAIL`, `UNITY_PASSWORD`, and `UNITY_SERIAL`.
 - Cloudflare Pages (`cd-web`):
-  - Variable: `CLOUDFLARE_ACCOUNT_ID`.
-  - Secret: `CLOUDFLARE_API_TOKEN`.
+  - Secrets: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
 
 ## Cutting an Official Release
 
