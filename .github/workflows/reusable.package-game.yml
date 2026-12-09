@@ -92,6 +92,7 @@ jobs:
       - name: Build Unity player
         uses: game-ci/unity-builder@v6
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
