@@ -1,0 +1,184 @@
+name: reusable-package-game
+
+on:
+  workflow_call:
+
+jobs:
+  server:
+    name: server (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - label: Windows
+            os: windows-2025
+            cmake_preset: windows-msvc-release
+            binary_path: build/windows-msvc-release/src/apps/server/server.exe
+          - label: Linux
+            os: ubuntu-24.04
+            cmake_preset: linux-clang-release
+            binary_path: build/linux-clang-release/src/apps/server/server
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Linux C++ toolchain
+        if: runner.os == 'Linux'
+        uses: awalsh128/cache-apt-pkgs-action@v1
+        with:
+          packages: ninja-build clang-19
+          version: 1.0
+
+      - name: Set up MSVC environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Build C++ server (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          cmake --preset "${{ matrix.cmake_preset }}" \
+            -DHATOGIN_BUILD_TESTS=OFF \
+            -DCMAKE_C_COMPILER=clang-19 \
+            -DCMAKE_CXX_COMPILER=clang++-19
+          cmake --build --preset "${{ matrix.cmake_preset }}" --target server
+
+      - name: Build C++ server (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cmake --preset "${{ matrix.cmake_preset }}" -DHATOGIN_BUILD_TESTS=OFF
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build --preset "${{ matrix.cmake_preset }}" --target server
+          exit $LASTEXITCODE
+
+      - name: Upload server binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: limsim-server-${{ matrix.label }}
+          path: ${{ matrix.binary_path }}
+          if-no-files-found: error
+          retention-days: 1
+
+  unity:
+    name: unity (${{ matrix.label }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - label: Windows
+            unity_target: StandaloneWindows64
+          - label: Linux
+            unity_target: StandaloneLinux64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          lfs: true
+
+      - name: Cache Unity Library
+        uses: actions/cache@v6
+        with:
+          path: unity/Library
+          key: Library-${{ matrix.unity_target }}-${{ hashFiles('unity/Assets/**', 'unity/Packages/**', 'unity/ProjectSettings/**') }}
+          restore-keys: |
+            Library-${{ matrix.unity_target }}-
+            Library-
+
+      - name: Build Unity player
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          projectPath: unity
+          targetPlatform: ${{ matrix.unity_target }}
+          buildName: Limsim
+          buildsPath: build
+          versioning: None
+          containerRegistryImageVersion: 4
+
+      - name: Upload Unity player
+        uses: actions/upload-artifact@v7
+        with:
+          name: limsim-player-${{ matrix.label }}
+          path: build/${{ matrix.unity_target }}
+          if-no-files-found: error
+          retention-days: 1
+
+  bundle:
+    name: package (${{ matrix.label }})
+    needs: [server, unity]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - label: Windows
+            archive_name: limsim-windows-x64.zip
+          - label: Linux
+            archive_name: limsim-linux-x64.tar.gz
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download server binary
+        uses: actions/download-artifact@v8
+        with:
+          name: limsim-server-${{ matrix.label }}
+          path: stage/server
+
+      - name: Download Unity player
+        uses: actions/download-artifact@v8
+        with:
+          name: limsim-player-${{ matrix.label }}
+          path: stage
+
+      - name: Assemble playable bundle (Windows)
+        if: matrix.label == 'Windows'
+        run: |
+          set -euo pipefail
+          mkdir -p release-packages
+          cp -r content stage/content
+          printf '%s\r\n' \
+            '@echo off' \
+            'setlocal' \
+            'set ROOT=%~dp0' \
+            'start "" /B "%ROOT%server\server.exe"' \
+            '"%ROOT%Limsim.exe"' \
+            'taskkill /IM server.exe /F >nul 2>&1' \
+            > stage/play.bat
+          (cd stage && zip -qr "../release-packages/${{ matrix.archive_name }}" .)
+
+      - name: Assemble playable bundle (Linux)
+        if: matrix.label == 'Linux'
+        run: |
+          set -euo pipefail
+          mkdir -p release-packages
+          chmod +x stage/server/server stage/Limsim.x86_64
+          cp -r content stage/content
+          printf '%s\n' \
+            '#!/usr/bin/env bash' \
+            'set -euo pipefail' \
+            'ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"' \
+            '"$ROOT/server/server" &' \
+            'SERVER_PID=$!' \
+            'trap '\''kill "$SERVER_PID" 2>/dev/null || true'\'' EXIT' \
+            '"$ROOT/Limsim.x86_64"' \
+            > stage/play.sh
+          chmod +x stage/play.sh
+          tar -C stage -czf "release-packages/${{ matrix.archive_name }}" .
+
+      - name: Upload packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: limsim-game-${{ matrix.label }}
+          path: release-packages/*
+          if-no-files-found: error
+          retention-days: 7

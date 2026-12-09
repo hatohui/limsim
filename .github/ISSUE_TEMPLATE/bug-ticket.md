@@ -1,25 +1,41 @@
 ---
 name: Bug Ticket
-about: A bug to fix
-title: "[ Defect | <scope> ] <bug name>"
+about: Report a defect in the C++ engine, server, persistence, or Unity client
+title: "[Bug | <scope>] <short description>"
 labels: bug
 assignees: ''
 type: Bug
-
 ---
 
-**Bug description**
-A clear, short description of the bug.
+## Summary
 
-**Steps to reproduce**
-1. Seed / save file / command used
+<!-- Clear, concise description of the bug -->
+
+## Scope
+
+<!-- core | sim | net | save | server | api | unity | docs -->
+
+## Steps to Reproduce
+
+1. Seed / saved state / command or user action
 2. ...
 
-**Expected behavior**
-A clear, short description of what you expected to happen.
+## Expected vs. Actual Behavior
 
-**Environment**
-OS, compiler, preset (debug/release), engine if it came from the engine side.
+- **Expected**:
+- **Actual**:
 
-**Additional context**
-Logs, screenshots, anything else.
+## Environment
+
+- **OS**:
+- **Build preset / compiler**: (e.g. `windows-mingw-debug`, `linux-clang-release`)
+- **Unity version** (if applicable): (e.g. `6000.6.12f1`)
+- **Server tick / `sim_time_ms`** (if applicable):
+
+## Evidence
+
+<!-- Console logs, wire frames, failing test output, screenshots -->
+
+## References
+
+<!-- Related Trello card or docs/ links -->

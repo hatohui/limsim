@@ -52,18 +52,19 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Install Ninja and the LLVM tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ninja-build clang-format clang-tidy
+        uses: awalsh128/cache-apt-pkgs-action@v1
+        with:
+          packages: ninja-build clang-format clang-19 clang-tidy-19
+          version: 1.0
 
       - name: Check formatting
         run: git ls-files 'src/*.h' 'src/*.hpp' 'src/*.cpp' | xargs --no-run-if-empty clang-format --dry-run --Werror
 
       - name: Configure
-        run: cmake --preset linux-clang-release
+        run: cmake --preset linux-clang-release -DHATOGIN_BUILD_TESTS=OFF -DCMAKE_C_COMPILER=clang-19 -DCMAKE_CXX_COMPILER=clang++-19
 
       - name: Run clang-tidy
-        run: git ls-files 'src/*.cpp' | xargs --no-run-if-empty run-clang-tidy -quiet -p build/linux-clang-release
+        run: git ls-files 'src/*.cpp' ':!*tests/*' | xargs --no-run-if-empty run-clang-tidy-19 -quiet -clang-tidy-binary clang-tidy-19 -p build/linux-clang-release
 
   compile:
     name: compile (${{ matrix.label }})
@@ -75,28 +76,31 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { label: Linux Clang, os: ubuntu-24.04, preset: linux-clang-release }
-          - { label: Linux GCC, os: ubuntu-24.04, preset: linux-gcc-coverage }
+          - label: Linux Clang
+            os: ubuntu-24.04
+            preset: linux-clang-release
+            packages: ninja-build clang-19
+            cmake_args: -DCMAKE_C_COMPILER=clang-19 -DCMAKE_CXX_COMPILER=clang++-19
+          - label: Linux GCC
+            os: ubuntu-24.04
+            preset: linux-gcc-debug
+            packages: ninja-build
+            cmake_args: ""
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Install Ninja
-        run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Install Ninja and the compiler
+        uses: awalsh128/cache-apt-pkgs-action@v1
+        with:
+          packages: ${{ matrix.packages }}
+          version: 1.0
 
       - name: Configure
-        run: cmake --preset ${{ matrix.preset }}
+        run: cmake --preset ${{ matrix.preset }} -DHATOGIN_BUILD_TESTS=OFF ${{ matrix.cmake_args }}
 
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }}
-
-      - name: Upload the build
-        if: matrix.preset == 'linux-gcc-coverage'
-        uses: actions/upload-artifact@v7
-        with:
-          name: build-${{ matrix.preset }}
-          path: build/${{ matrix.preset }}
-          retention-days: 1
 
   build:
     needs: [changes, compile]
@@ -125,7 +129,7 @@ jobs:
 
   runner:
     name: test-runner
-    needs: [changes, compile]
+    needs: [changes]
     if: needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -135,20 +139,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Install gcovr
-        run: sudo apt-get update && sudo apt-get install -y gcovr
-
-      - name: Download the build
-        uses: actions/download-artifact@v8
+      - name: Install Ninja and gcovr
+        uses: awalsh128/cache-apt-pkgs-action@v1
         with:
-          name: build-linux-gcc-coverage
-          path: ${{ env.BUILD_DIR }}
+          packages: ninja-build gcovr
+          version: 1.0
 
-      - name: Restore executable permissions
-        run: find "$BUILD_DIR" -type f -name 'tests_*' -exec chmod +x {} +
-
-      - name: Run the tests
-        run: ctest --test-dir "$BUILD_DIR" --output-on-failure
+      - name: Build and run tests
+        run: cmake --workflow --preset linux-gcc-coverage
 
       - name: Write the coverage report
         run: gcovr --root . --filter 'src/(libs|api)/' --exclude 'src/(.*/)?tests/' --sonarqube build/coverage.xml "$BUILD_DIR"

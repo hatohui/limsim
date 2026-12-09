@@ -2,7 +2,7 @@ BasedOnStyle: LLVM
 IndentWidth: 4
 ColumnLimit: 100
 PointerAlignment: Left
-AllowShortFunctionsOnASingleLine: Inline
+AllowShortFunctionsOnASingleLine: Empty
 AllowShortIfStatementsOnASingleLine: Never
 AllowShortLoopsOnASingleLine: false
 BreakBeforeBraces: Attach
@@ -10,7 +10,7 @@ IndentPPDirectives: AfterHash
 PPIndentWidth: 2
 IncludeBlocks: Regroup
 IncludeCategories:
-  - Regex: '^<limsim/'
+  - Regex: '^<hatogin/'
     Priority: 1
   - Regex: '^<doctest/'
     Priority: 2

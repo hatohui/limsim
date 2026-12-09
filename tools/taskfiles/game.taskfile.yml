@@ -1,0 +1,87 @@
+version: '3'
+
+vars:
+  UNITY_DIR: '{{.ROOT_DIR}}/unity'
+
+tasks:
+  default:
+    desc: Open the Unity game project
+    cmds:
+      - unity open "{{.UNITY_DIR}}"
+
+  stop:
+    desc: Close the running Unity Editor for this project
+    cmds:
+      - unity close "{{.UNITY_DIR}}" --force
+
+  reset:
+    desc: Clear every state of the game (PlayerPrefs, persistent data, user settings, temp/logs)
+    cmds:
+      - task: stop
+      - cmd: |
+          pwsh -NoProfile -Command '
+            $unityDir = "{{.UNITY_DIR}}"
+            $settingsPath = Join-Path $unityDir "ProjectSettings/ProjectSettings.asset"
+            $company = "DefaultCompany"
+            $product = "My project"
+            if (Test-Path $settingsPath) {
+              $raw = Get-Content -Path $settingsPath -Raw
+              if ($raw -match "(?m)^\s*companyName:\s*(.+?)\s*$") { $company = $Matches[1].Trim() }
+              if ($raw -match "(?m)^\s*productName:\s*(.+?)\s*$") { $product = $Matches[1].Trim() }
+            }
+
+            $regPaths = @(
+              "HKCU:\Software\Unity\UnityEditor\$company\$product",
+              "HKCU:\Software\$company\$product"
+            )
+            foreach ($reg in $regPaths) {
+              if (Test-Path $reg) {
+                Remove-Item -Path $reg -Recurse -Force
+                Write-Host "Removed PlayerPrefs registry key: $reg"
+              }
+            }
+
+            $localLow = Join-Path ([Environment]::GetFolderPath("LocalApplicationData") + "Low") "$company/$product"
+            if (Test-Path $localLow) {
+              Remove-Item -Path $localLow -Recurse -Force
+              Write-Host "Removed persistentDataPath: $localLow"
+            }
+
+            foreach ($dir in @("UserSettings", "Temp", "Logs", ".utmp", "MemoryCaptures", "Recordings")) {
+              $target = Join-Path $unityDir $dir
+              if (Test-Path $target) {
+                Remove-Item -Path $target -Recurse -Force
+                Write-Host "Removed $target"
+              }
+            }
+          '
+        platforms: [windows]
+      - cmd: |
+          settings="{{.UNITY_DIR}}/ProjectSettings/ProjectSettings.asset"
+          company="DefaultCompany"
+          product="My project"
+          if [ -f "$settings" ]; then
+            c=$(sed -n 's/^[[:space:]]*companyName:[[:space:]]*//p' "$settings" | head -n1 | tr -d '\r')
+            p=$(sed -n 's/^[[:space:]]*productName:[[:space:]]*//p' "$settings" | head -n1 | tr -d '\r')
+            [ -n "$c" ] && company="$c"
+            [ -n "$p" ] && product="$p"
+          fi
+          rm -rf "$HOME/.config/unity3d/$company/$product" \
+                 "$HOME/Library/Application Support/$company/$product" \
+                 "$HOME/Library/Preferences/unity.$company.$product.plist"
+          for dir in UserSettings Temp Logs .utmp MemoryCaptures Recordings; do
+            rm -rf "{{.UNITY_DIR}}/$dir"
+          done
+        platforms: [linux, darwin]
+
+  clean:
+    desc: Clean Unity regenerable caches (Library, Temp, Logs)
+    cmds:
+      - task: stop
+      - unity projects clean "{{.UNITY_DIR}}" --yes
+
+  restart:
+    desc: Restart the Unity game project
+    cmds:
+      - task: stop
+      - task: default

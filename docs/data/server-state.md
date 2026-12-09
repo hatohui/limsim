@@ -1,0 +1,55 @@
+# Server State Contract
+
+Authoritative simulation state owned by the C++ server (`libs/core`, `libs/sim`), split by sync cadence.
+
+## Streaming / Snapshot Data
+
+Updated continuously and synced to clients on tick or state change.
+
+### Clock (`libs/core`)
+- `tick` (`uint64`) : fixed-step simulation tick counter
+- `sim_time_ms` (`uint64`) : elapsed simulation time derived from `tick * step_ms`
+- `paused` (`bool`) : whether the simulation clock is paused
+
+### Player (`libs/sim`)
+- `position` (`x, y, z`) : player's location in the world
+- `facing` (`float` / angle) : player's facing direction
+- `velocity` (`x, y, z`) : current movement vector
+- `held_object_id` (optional `uint64`) : object currently carried by the player
+
+### Dynamic World Objects (`libs/sim`)
+- `objects[].object_id` (`uint64`) : runtime entity identifier
+- `objects[].position` (`x, y, z`) : object's location when placed in the world
+- `objects[].holder_id` (optional `uint64`) : entity currently holding the object
+- `objects[].expires_at_tick` (optional `uint64`) : tick when the sample/supply expires
+
+### NPCs and Timed Quests (`libs/sim`)
+- `npcs[].npc_id` (`uint64`) : runtime NPC identifier
+- `npcs[].position` (`x, y, z`) : NPC's location
+- `npcs[].active_quest.quest_id` (`uint64`) : active quest instance identifier
+- `npcs[].active_quest.template_id` (`string` / ID) : quest definition key
+- `npcs[].active_quest.expires_at_tick` (`uint64`) : tick when the quest bubble expires
+- `npcs[].active_quest.state` (`enum`) : `offered | accepted | completed | expired`
+
+### Economy and Active Slots (`libs/sim`)
+- `money` (`int64`) : current lab balance
+- `inventory_slots[]` (`object_id` / `item_id`, `count`) : current hotbar/inventory slot contents
+
+---
+
+## Query-Once / On-Demand Data
+
+Fetched on connect, session start, or explicit request; not streamed every tick.
+
+### Identity and Profile
+- `player_id` (`uint64`) : stable player identifier
+- `player_name` (`string`) : player's display name
+
+### Static World and Content Definitions
+- `world_bounds` : room extents and static walkable/blocked grid
+- `content_catalog` : loaded definitions from `content/data/` (object templates, quest templates, substances, reactions, machines, clients)
+
+### Progression and Records
+- `unlocked_certs[]` : certifications the lab has unlocked
+- `logbook[]` : discovered substance and reaction records
+- `rng_seed` (`uint64`) : session seed (internal/dev inspection only)
