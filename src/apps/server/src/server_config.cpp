@@ -57,15 +57,19 @@ std::optional<std::uint16_t> parse_port(std::string_view raw) {
 }
 
 ServerConfig load_server_config() {
+    std::optional<save::PgConfig> pg;
+    if (const auto host = read_env("PGHOST"); host.has_value()) {
+        pg = save::PgConfig{
+            .host = *host,
+            .port = env_port("PGPORT", 5432),
+            .user = env_or("PGUSER", "limsim"),
+            .password = env_or("PGPASSWORD", "limsim"),
+            .database = env_or("PGDATABASE", "limsim"),
+        };
+    }
+
     return {
-        .pg =
-            {
-                .host = env_or("PGHOST", "127.0.0.1"),
-                .port = env_port("PGPORT", 5432),
-                .user = env_or("PGUSER", "limsim"),
-                .password = env_or("PGPASSWORD", "limsim"),
-                .database = env_or("PGDATABASE", "limsim"),
-            },
+        .pg = std::move(pg),
         .port = env_port("HATOGIN_PORT", 7777),
         .content_dir = env_or("HATOGIN_CONTENT_DIR", "content/data"),
         .verbose_logs = env_verbose(),

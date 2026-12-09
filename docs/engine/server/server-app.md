@@ -16,7 +16,7 @@
 ## Technical Behavior
 
 ### Composition (`main.cpp`)
-Wires `net::SocketGuard`, `save::PgStateStore` (loads latest snapshot into `core::Engine::load_state()`), `save::PersistenceWorker`, `core::Engine` (on its own thread), and `ServerApp` on the configured TCP port (`HATOGIN_PORT`, default `7777`). Set `HATOGIN_VERBOSE=1` or `HATOGIN_LOG_LEVEL=debug` to log every outbound state broadcast in addition to startup, session connect/disconnect, inbound commands, and periodic broadcast summaries.
+Wires `net::SocketGuard`, optional `save::PgStateStore` + `save::PersistenceWorker` (enabled only when `PGHOST` is explicitly set and `connect()` succeeds; otherwise runs purely in-memory with zero background DB polling), `core::Engine` (on its own thread), and `ServerApp` on the configured TCP port (`HATOGIN_PORT`, default `7777`). Set `HATOGIN_VERBOSE=1` or `HATOGIN_LOG_LEVEL=debug` to log every outbound state broadcast in addition to startup, session connect/disconnect, inbound commands, and periodic broadcast summaries.
 
 ### Multi-Client Sessions (`ServerApp::run` / `handle_client`)
 1. `run()` listens on `port_`, prunes finished sessions, and spawns a dedicated `ClientSession` thread per accepted `TcpSocket`—allowing multiple concurrent clients (e.g., Unity + CLI inspector).
@@ -27,7 +27,7 @@ Wires `net::SocketGuard`, `save::PgStateStore` (loads latest snapshot into `core
 Calls `net::parse_client_line(line)` and routes by `net::message_kind`:
 - `ping` → sends `net::format_pong_line()`
 - `get_state` → sends `net::format_state_line(engine_.get_state())`
-- `save_now` → calls `persistence_.request_flush()` and sends `net::format_ok_line("saved")`
+- `save_now` → calls `persistence_->request_flush()` and sends `net::format_ok_line("saved")` when persistence is active, or `net::format_ok_line("in_memory")` otherwise
 - `command` → calls `engine_.enqueue(msg.command)` and replies with current `net::format_state_line(engine_.get_state())`
 - `invalid` → sends `net::format_error_line("unknown_command")`
 
