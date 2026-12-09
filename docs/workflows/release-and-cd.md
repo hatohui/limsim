@@ -13,10 +13,10 @@
 
 ## Required Repository Secrets
 
-Configure GameCI Unity activation secrets in GitHub Settings → Secrets and variables → Actions before running `ci-unity`, `cd-game`, or `cd-release`:
+Configure Unity credentials in GitHub Settings → Secrets and variables → Actions before running `ci-unity`, `cd-game`, or `cd-release`:
 
-- Personal license: `UNITY_LICENSE` (contents of `Unity_lic.ulf` from `C:\ProgramData\Unity\Unity_lic.ulf`), `UNITY_EMAIL`, and `UNITY_PASSWORD`.
-- Pro/Enterprise license: `UNITY_SERIAL`, `UNITY_EMAIL`, and `UNITY_PASSWORD`.
+- Personal license: `UNITY_EMAIL` and `UNITY_PASSWORD` (Unity ID with email/password login and 2FA disabled; dedicated CI account recommended; no `.ulf` file needed on `game-ci/unity-builder@v6`).
+- Pro/Enterprise license: `UNITY_EMAIL`, `UNITY_PASSWORD`, and `UNITY_SERIAL`.
 
 ## Cutting an Official Release
 
