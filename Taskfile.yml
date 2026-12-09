@@ -13,6 +13,11 @@ tasks:
     cmds:
       - task --list
 
+  build:
+    desc: Configure, build, and test the C++ engine and server
+    cmds:
+      - task: server:build
+
   restart:
     desc: Restart both the game and the server
     cmds:

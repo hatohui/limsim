@@ -10,6 +10,33 @@ tasks:
       - task: db:up
       - task: run
 
+  build:
+    desc: Configure, build, and test the C++ engine and server (override with PRESET=...)
+    cmds:
+      - cmd: |
+          pwsh -NoProfile -Command '
+            $preset = if ($env:PRESET) { $env:PRESET } else { "windows-mingw-debug" }
+            $clionBins = @(
+              "D:\Applications\IDEs\CLion\bin\cmake\win\x64\bin",
+              "D:\Applications\IDEs\CLion\bin\ninja\win\x64",
+              "D:\Applications\IDEs\CLion\bin\mingw\bin"
+            ) | Where-Object { Test-Path $_ }
+            if ($clionBins.Count -gt 0) {
+              $env:PATH = ($clionBins -join ";") + ";" + $env:PATH
+            }
+            if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) {
+              Write-Error "cmake not found on PATH or in CLion bundled tools."
+              exit 1
+            }
+            cmake --workflow --preset $preset
+            exit $LASTEXITCODE
+          '
+        platforms: [windows]
+      - cmd: |
+          preset="${PRESET:-linux-gcc-debug}"
+          cmake --workflow --preset "$preset"
+        platforms: [linux, darwin]
+
   db:up:
     internal: true
     cmds:

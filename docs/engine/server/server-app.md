@@ -3,9 +3,11 @@
 ## Owned Files and Types
 
 - `src/apps/server/include/hatogin/server/server_app.hpp`
+- `src/apps/server/include/hatogin/server/server_config.hpp`
 - `src/apps/server/src/server_app.cpp`
+- `src/apps/server/src/server_config.cpp`
 - `src/apps/server/src/main.cpp`
-- Type: `hatogin::server::ServerApp`
+- Types: `hatogin::server::ServerApp`, `hatogin::server::ServerConfig`
 
 ## Dependencies
 

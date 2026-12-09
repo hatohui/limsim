@@ -3,12 +3,11 @@
 #include <hatogin/save/persistence_worker.hpp>
 #include <hatogin/save/pg_state_store.hpp>
 #include <hatogin/server/server_app.hpp>
+#include <hatogin/server/server_config.hpp>
 
 #include <atomic>
 #include <csignal>
-#include <cstdlib>
 #include <iostream>
-#include <string>
 #include <thread>
 
 namespace {
@@ -32,23 +31,6 @@ void handle_signal(int /*signal*/) {
     }
 }
 
-std::string env_or(const char* name, const char* fallback) {
-    const char* value = std::getenv(name); // NOLINT(concurrency-mt-unsafe)
-    return (value != nullptr && *value != '\0') ? std::string(value) : std::string(fallback);
-}
-
-std::uint16_t env_port(const char* name, std::uint16_t fallback) {
-    const char* value = std::getenv(name); // NOLINT(concurrency-mt-unsafe)
-    if (value == nullptr || *value == '\0') {
-        return fallback;
-    }
-    try {
-        return static_cast<std::uint16_t>(std::stoul(value));
-    } catch (...) {
-        return fallback;
-    }
-}
-
 } // namespace
 
 int main() {
@@ -58,17 +40,10 @@ int main() {
         return 1;
     }
 
-    const hatogin::save::PgConfig pg_config{
-        .host = env_or("PGHOST", "127.0.0.1"),
-        .port = env_port("PGPORT", 5432),
-        .user = env_or("PGUSER", "limsim"),
-        .password = env_or("PGPASSWORD", "limsim"),
-        .database = env_or("PGDATABASE", "limsim"),
-    };
-    const std::uint16_t server_port = env_port("HATOGIN_PORT", 7777);
+    const auto config = hatogin::server::load_server_config();
 
     hatogin::core::Engine engine;
-    hatogin::save::PgStateStore store(pg_config);
+    hatogin::save::PgStateStore store(config.pg);
 
     if (store.connect()) {
         if (const auto saved = store.load(); saved.has_value()) {
@@ -83,7 +58,7 @@ int main() {
     }
 
     hatogin::save::PersistenceWorker persistence(engine, store);
-    hatogin::server::ServerApp app(engine, persistence, server_port);
+    hatogin::server::ServerApp app(engine, persistence, config.port);
 
     active_engine().store(&engine);
     active_server().store(&app);
