@@ -7,8 +7,7 @@ using Clock = std::chrono::steady_clock;
 using Duration = std::chrono::duration<double>;
 using TickDuration = std::chrono::duration<double, std::ratio<1, 60>>;
 
-struct EngineClock
-{
+struct EngineClock {
     Duration elapsed_time;
     Duration simulated_time;
     Duration accumulated_time;
@@ -18,8 +17,7 @@ struct EngineClock
     Duration timestep_duration;
 };
 
-struct EngineState
-{
+struct EngineState {
     int tick;
     bool running;
     double position;
@@ -27,8 +25,7 @@ struct EngineState
     double acceleration;
 };
 
-static void simulate(EngineState& state, EngineClock& clock)
-{
+static void simulate(EngineState& state, EngineClock& clock) {
     state.tick++;
 
     const double dt = clock.timestep_duration.count();
@@ -36,22 +33,16 @@ static void simulate(EngineState& state, EngineClock& clock)
     state.velocity += state.acceleration * dt;
     state.position += state.velocity * dt;
 
-    std::cout
-        << "Tick " << state.tick
-        << " | Position: " << state.position
-        << " | Velocity: " << state.velocity
-        << " | Elapsed: " << clock.elapsed_time.count()
-        << " | Simulated: " << clock.simulated_time.count()
-        << '\n';
+    std::cout << "Tick " << state.tick << " | Position: " << state.position
+              << " | Velocity: " << state.velocity << " | Elapsed: " << clock.elapsed_time.count()
+              << " | Simulated: " << clock.simulated_time.count() << '\n';
 }
 
-void update(EngineState& state, EngineClock& clock)
-{
+void update(EngineState& state, EngineClock& clock) {
     simulate(state, clock);
 }
 
-void start()
-{
+void start() {
     EngineClock clock = {
         .elapsed_time = 0ms,
         .simulated_time = 0ms,
@@ -72,8 +63,7 @@ void start()
 
     auto previous = Clock::now();
 
-    while (state.running)
-    {
+    while (state.running) {
         auto timestamp = Clock::now();
         const auto time_frame = std::min<Duration>(timestamp - previous, clock.max_frame_time);
         previous = timestamp;
@@ -82,8 +72,7 @@ void start()
         clock.elapsed_time += clock.delta_time;
         clock.accumulated_time += time_frame * clock.time_scale;
 
-        while (clock.accumulated_time >= clock.timestep_duration)
-        {
+        while (clock.accumulated_time >= clock.timestep_duration) {
             if (state.tick >= 600) // todo: make an actual exit feature
             {
                 state.running = false;
@@ -99,8 +88,7 @@ void start()
     }
 }
 
-int main()
-{
+int main() {
     start();
     return 0;
 }

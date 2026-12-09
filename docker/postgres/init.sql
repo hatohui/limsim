@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS engine_state (
+    id INTEGER PRIMARY KEY,
+    tick BIGINT NOT NULL,
+    sim_time_ms BIGINT NOT NULL DEFAULT 0,
+    position DOUBLE PRECISION NOT NULL,
+    velocity DOUBLE PRECISION NOT NULL,
+    acceleration DOUBLE PRECISION NOT NULL,
+    paused BOOLEAN NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

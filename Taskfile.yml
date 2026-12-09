@@ -1,0 +1,20 @@
+version: '3'
+
+includes:
+  server:
+    taskfile: ./tools/taskfiles/server.taskfile.yml
+  game:
+    taskfile: ./tools/taskfiles/game.taskfile.yml
+
+tasks:
+  default:
+    desc: Print the list of available commands
+    silent: true
+    cmds:
+      - task --list
+
+  restart:
+    desc: Restart both the game and the server
+    cmds:
+      - task: game:restart
+      - task: server:restart

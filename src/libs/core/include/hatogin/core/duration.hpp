@@ -2,7 +2,6 @@
 
 #include <chrono>
 
-namespace hatogin::core
-{
-    using duration = std::chrono::duration<double>;
+namespace hatogin::core {
+using duration = std::chrono::duration<double>;
 }

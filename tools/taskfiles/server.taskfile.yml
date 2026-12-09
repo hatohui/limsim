@@ -1,0 +1,84 @@
+version: '3'
+
+vars:
+  COMPOSE_FILE: '{{.ROOT_DIR}}/docker-compose.yml'
+
+tasks:
+  default:
+    desc: Run the server (starts PostgreSQL if needed)
+    cmds:
+      - task: db:up
+      - task: run
+
+  db:up:
+    internal: true
+    cmds:
+      - docker compose -f "{{.COMPOSE_FILE}}" up -d --wait
+
+  stop:
+    desc: Stop the running server process
+    cmds:
+      - cmd: |
+          pwsh -NoProfile -Command '
+            Get-Process -Name server -ErrorAction SilentlyContinue |
+              Where-Object { $_.Path -like "*limsim*" } |
+              Stop-Process -Force
+          '
+        platforms: [windows]
+      - cmd: pkill -f "limsim/.*/src/apps/server/server" || true
+        platforms: [linux, darwin]
+
+  run:
+    internal: true
+    cmds:
+      - cmd: |
+          pwsh -NoProfile -Command '
+            $root = "{{.ROOT_DIR}}"
+            $bin = $env:SERVER_BIN
+            if (-not $bin) {
+              $candidates = @(
+                Get-ChildItem -Path "$root/build" -Filter "server.exe" -Recurse -ErrorAction SilentlyContinue
+                Get-ChildItem -Path "$root/cmake-build-*" -Filter "server.exe" -Recurse -ErrorAction SilentlyContinue
+              ) | Where-Object { $_.FullName -match "[\\/]src[\\/]apps[\\/]server[\\/]server\.exe$" } |
+                Sort-Object LastWriteTime -Descending
+              $bin = ($candidates | Select-Object -First 1).FullName
+            }
+            if (-not $bin -or -not (Test-Path $bin)) {
+              Write-Error "Server binary not found. Build the server target first (e.g. cmake --workflow --preset windows-msvc-debug)."
+              exit 1
+            }
+            $mingw = "D:\Applications\IDEs\CLion\bin\mingw\bin"
+            if (Test-Path $mingw) {
+              $env:PATH = "$mingw;$env:PATH"
+            }
+            Write-Host "Starting server: $bin"
+            & $bin
+            exit $LASTEXITCODE
+          '
+        platforms: [windows]
+      - cmd: |
+          bin="${SERVER_BIN:-}"
+          if [ -z "$bin" ]; then
+            bin=$(find "{{.ROOT_DIR}}/build" "{{.ROOT_DIR}}/cmake-build-"* -type f -name server -path "*/src/apps/server/server" 2>/dev/null | head -n 1)
+          fi
+          if [ -z "$bin" ] || [ ! -x "$bin" ]; then
+            echo "Server binary not found. Build the server target first (e.g. cmake --workflow --preset linux-gcc-debug)." >&2
+            exit 1
+          fi
+          echo "Starting server: $bin"
+          exec "$bin"
+        platforms: [linux, darwin]
+
+  reset:
+    desc: Clear everything in the server (stop server and wipe PostgreSQL data)
+    cmds:
+      - task: stop
+      - docker compose -f "{{.COMPOSE_FILE}}" down -v
+      - docker compose -f "{{.COMPOSE_FILE}}" up -d --wait
+
+  restart:
+    desc: Restart the server
+    cmds:
+      - task: stop
+      - docker compose -f "{{.COMPOSE_FILE}}" up -d --wait
+      - task: run
