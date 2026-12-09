@@ -4,7 +4,7 @@
 
 | Workflow | Trigger | Publishes |
 |---|---|---|
-| `.github/workflows/ci.unity.yml` | PR or push to `master` touching `unity/**` | Verifies Linux Unity player compilation |
+| `.github/workflows/ci.unity.yml` | PR or push to `master` touching `unity/**` | Verifies Windows x64 and Linux x64 Unity player compilation in parallel |
 | `.github/workflows/cd.server.yml` | Push to `master`, `v*` tag, or manual dispatch | `ghcr.io/hatohui/limsim-server` container image (`docker/server.dockerfile`) |
 | `.github/workflows/cd.game.yml` | Push to `master` or manual dispatch | Rolling `dev-latest` prerelease (`limsim-windows-x64.zip`, `limsim-linux-x64.tar.gz`, `SHA256SUMS.txt`) for dev testing |
 | `.github/workflows/cd.release.yml` | `v*` semver tag or manual dispatch on a tag | Official versioned GitHub Release (`LIMSIM <version>`) with changelog notes from the previous `v*` tag |

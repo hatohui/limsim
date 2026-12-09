@@ -92,7 +92,7 @@ jobs:
         id: editor_dir
         shell: bash
         run: |
-          base_dir="$(unity install-path --get --format json | jq -r '.data.path')"
+          base_dir="$(unity install-path --get --format json | jq -r '.data.path' | tr '\\' '/')"
           editor_path="${base_dir}/${{ steps.unity_version.outputs.version }}"
           echo "path=${editor_path}" >> "$GITHUB_OUTPUT"
           if [[ "${{ runner.os }}" == "Windows" ]]; then
@@ -101,25 +101,24 @@ jobs:
             echo "bin=${editor_path}/Editor/Unity" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Restore Unity Editor cache (Linux)
-        if: runner.os == 'Linux'
+      - name: Restore Unity Editor cache
         id: editor_cache
         uses: actions/cache/restore@v6
         with:
           path: ${{ steps.editor_dir.outputs.path }}
-          key: unity-editor-Linux-${{ steps.unity_version.outputs.version }}
+          key: unity-editor-${{ runner.os }}-${{ steps.unity_version.outputs.version }}
 
       - name: Install Unity Editor
-        if: runner.os != 'Linux' || steps.editor_cache.outputs.cache-hit != 'true'
+        if: steps.editor_cache.outputs.cache-hit != 'true'
         shell: bash
         run: unity install "${{ steps.unity_version.outputs.version }}" --yes --accept-eula
 
-      - name: Save Unity Editor cache (Linux)
-        if: runner.os == 'Linux' && steps.editor_cache.outputs.cache-hit != 'true'
+      - name: Save Unity Editor cache
+        if: steps.editor_cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: ${{ steps.editor_dir.outputs.path }}
-          key: unity-editor-Linux-${{ steps.unity_version.outputs.version }}
+          key: unity-editor-${{ runner.os }}-${{ steps.unity_version.outputs.version }}
 
       - name: Compute Unity Library cache key
         id: cache_key
@@ -154,10 +153,12 @@ jobs:
             else
               printf '%s' "$UNITY_LICENSE" | base64 --decode > "$lic_raw"
             fi
-            if grep -q '<Signature' "$lic_raw"; then
+            if grep -q '<License ' "$lic_raw"; then
+              echo "Detected ULF license; activating with Unity CLI."
               mv "$lic_raw" "$RUNNER_TEMP/Unity_lic.ulf"
               unity license activate --file "$RUNNER_TEMP/Unity_lic.ulf"
             else
+              echo "Detected XML entitlement license; activating with -manualLicenseFile."
               mv "$lic_raw" "$RUNNER_TEMP/Unity_lic.xml"
               "$EDITOR_BIN" -batchmode -nographics -manualLicenseFile "$RUNNER_TEMP/Unity_lic.xml" -quit -logfile -
             fi
