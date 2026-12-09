@@ -14,7 +14,7 @@ tasks:
       - task --list
 
   build:
-    desc: Configure, build, and test the C++ engine and server
+    desc: Configure and build the C++ engine and server (without tests)
     cmds:
       - task: server:build
 

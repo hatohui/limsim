@@ -37,11 +37,14 @@ TEST_CASE("protocol parses NDJSON commands and edge cases") {
     CHECK(parse_client_line(R"({"type":123})").kind == message_kind::invalid);
     CHECK(parse_client_line(R"({"type":"unclosed})").kind == message_kind::invalid);
     CHECK(parse_client_line(R"({"note":"type","type":"ping"})").kind == message_kind::ping);
+    CHECK(parse_client_line(R"({"a":"type" , "type" : "ping"})").kind == message_kind::ping);
     CHECK(parse_client_line(R"({"type":"accel"})").kind == message_kind::invalid);
     CHECK(parse_client_line(R"({"type":"accel","value":})").kind == message_kind::invalid);
     CHECK(parse_client_line(R"({"type":"accel","value":"nope"})").kind == message_kind::invalid);
+    CHECK(parse_client_line(R"({"type":"accel","value":1e999})").kind == message_kind::invalid);
     CHECK(parse_client_line(R"({"type":"unknown"})").kind == message_kind::invalid);
     CHECK(parse_client_line("{broken").kind == message_kind::invalid);
+    CHECK(parse_client_line("{").kind == message_kind::invalid);
 }
 
 TEST_CASE("protocol parses plain text CLI fallback commands") {

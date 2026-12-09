@@ -60,7 +60,7 @@ jobs:
         run: git ls-files 'src/*.h' 'src/*.hpp' 'src/*.cpp' | xargs --no-run-if-empty clang-format --dry-run --Werror
 
       - name: Configure
-        run: cmake --preset linux-clang-release -DCMAKE_C_COMPILER=clang-19 -DCMAKE_CXX_COMPILER=clang++-19
+        run: cmake --preset linux-clang-release -DHATOGIN_BUILD_TESTS=OFF -DCMAKE_C_COMPILER=clang-19 -DCMAKE_CXX_COMPILER=clang++-19
 
       - name: Run clang-tidy
         run: git ls-files 'src/*.cpp' ':!*tests/*' | xargs --no-run-if-empty run-clang-tidy-19 -quiet -clang-tidy-binary clang-tidy-19 -p build/linux-clang-release
@@ -82,7 +82,9 @@ jobs:
             cmake_args: -DCMAKE_C_COMPILER=clang-19 -DCMAKE_CXX_COMPILER=clang++-19
           - label: Linux GCC
             os: ubuntu-24.04
-            preset: linux-gcc-coverage
+            preset: linux-gcc-debug
+            packages: ""
+            cmake_args: ""
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -91,18 +93,10 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ninja-build ${{ matrix.packages }}
 
       - name: Configure
-        run: cmake --preset ${{ matrix.preset }} ${{ matrix.cmake_args }}
+        run: cmake --preset ${{ matrix.preset }} -DHATOGIN_BUILD_TESTS=OFF ${{ matrix.cmake_args }}
 
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }}
-
-      - name: Upload the build
-        if: matrix.preset == 'linux-gcc-coverage'
-        uses: actions/upload-artifact@v7
-        with:
-          name: build-${{ matrix.preset }}
-          path: build/${{ matrix.preset }}
-          retention-days: 1
 
   build:
     needs: [changes, compile]
@@ -131,7 +125,7 @@ jobs:
 
   runner:
     name: test-runner
-    needs: [changes, compile]
+    needs: [changes]
     if: needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -141,20 +135,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Install gcovr
-        run: sudo apt-get update && sudo apt-get install -y gcovr
+      - name: Install Ninja and gcovr
+        run: sudo apt-get update && sudo apt-get install -y ninja-build gcovr
 
-      - name: Download the build
-        uses: actions/download-artifact@v8
-        with:
-          name: build-linux-gcc-coverage
-          path: ${{ env.BUILD_DIR }}
-
-      - name: Restore executable permissions
-        run: find "$BUILD_DIR" -type f -name 'tests_*' -exec chmod +x {} +
-
-      - name: Run the tests
-        run: ctest --test-dir "$BUILD_DIR" --output-on-failure
+      - name: Build and run tests
+        run: cmake --workflow --preset linux-gcc-coverage
 
       - name: Write the coverage report
         run: gcovr --root . --filter 'src/(libs|api)/' --exclude 'src/(.*/)?tests/' --sonarqube build/coverage.xml "$BUILD_DIR"

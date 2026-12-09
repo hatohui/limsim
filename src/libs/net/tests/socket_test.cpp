@@ -78,14 +78,20 @@ TEST_CASE("tcp listener and socket exchange lines, raw bytes, timeouts, and clos
     CHECK(listener.bound_port() == 0);
 }
 
-TEST_CASE("tcp socket connect fails cleanly on closed port") {
+TEST_CASE("tcp socket connect fails cleanly on closed port and bad host") {
     const hatogin::net::SocketGuard guard;
     REQUIRE(guard.ok());
 
     hatogin::net::TcpListener temp;
     REQUIRE(temp.listen(0));
+    const std::uint16_t first_port = temp.bound_port();
+    // Re-listening closes the previous socket and binds cleanly.
+    REQUIRE(temp.listen(0));
+    CHECK(temp.bound_port() != 0);
     const std::uint16_t unused_port = temp.bound_port();
     temp.close();
 
+    CHECK(!hatogin::net::TcpSocket::connect("127.0.0.1", first_port).has_value());
     CHECK(!hatogin::net::TcpSocket::connect("127.0.0.1", unused_port).has_value());
+    CHECK(!hatogin::net::TcpSocket::connect("256.256.256.256", unused_port).has_value());
 }

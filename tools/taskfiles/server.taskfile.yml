@@ -11,7 +11,7 @@ tasks:
       - task: run
 
   build:
-    desc: Configure, build, and test the C++ engine and server (override with PRESET=...)
+    desc: Configure and build the C++ engine and server without tests (override with PRESET=...)
     cmds:
       - cmd: |
           pwsh -NoProfile -Command '
@@ -28,17 +28,19 @@ tasks:
               Write-Error "cmake not found on PATH or in CLion bundled tools."
               exit 1
             }
-            cmake --workflow --preset $preset
+            cmake --preset $preset -DHATOGIN_BUILD_TESTS=OFF
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cmake --build --preset $preset
             exit $LASTEXITCODE
           '
         platforms: [windows]
       - cmd: |
           preset="${PRESET:-linux-gcc-debug}"
-          cmake --workflow --preset "$preset"
+          cmake --preset "$preset" -DHATOGIN_BUILD_TESTS=OFF && cmake --build --preset "$preset"
         platforms: [linux, darwin]
 
   test:
-    desc: Run C++ unit tests (override with PRESET=...)
+    desc: Build and run C++ unit tests (override with PRESET=...)
     cmds:
       - cmd: |
           pwsh -NoProfile -Command '
@@ -51,10 +53,8 @@ tasks:
             if ($clionBins.Count -gt 0) {
               $env:PATH = ($clionBins -join ";") + ";" + $env:PATH
             }
-            if (-not (Test-Path "build/$preset")) {
-              cmake --workflow --preset $preset
-              exit $LASTEXITCODE
-            }
+            cmake --preset $preset -DHATOGIN_BUILD_TESTS=ON
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             cmake --build --preset $preset
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             ctest --preset $preset --output-on-failure
@@ -63,11 +63,7 @@ tasks:
         platforms: [windows]
       - cmd: |
           preset="${PRESET:-linux-gcc-debug}"
-          if [ ! -d "build/$preset" ]; then
-            cmake --workflow --preset "$preset"
-          else
-            cmake --build --preset "$preset" && ctest --preset "$preset" --output-on-failure
-          fi
+          cmake --preset "$preset" -DHATOGIN_BUILD_TESTS=ON && cmake --build --preset "$preset" && ctest --preset "$preset" --output-on-failure
         platforms: [linux, darwin]
 
   db:up:

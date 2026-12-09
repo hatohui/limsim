@@ -385,6 +385,12 @@ TEST_CASE("pg client handles errors, unsupported auth, null columns, and disconn
         CHECK(!store.connect());
         CHECK(!store.load().has_value());
         CHECK(!store.save(hatogin::core::EngineState{}));
+
+        hatogin::save::PgConfig bad_host;
+        bad_host.host = "256.256.256.256";
+        bad_host.port = closed_port;
+        hatogin::save::PgClient bad_client;
+        CHECK(!bad_client.connect(bad_host));
     }
 
     // EOF mid-handshake, EOF mid-query, invalid frame length, empty/truncated DataRow, schema
@@ -468,11 +474,24 @@ TEST_CASE("pg client handles errors, unsupported auth, null columns, and disconn
                 }
                 ++step;
                 if (step == 1) {
-                    // Empty SELECT result.
+                    // Empty SELECT result with empty-payload frame (length == 4).
+                    (void)send_buf(fd, make_frame('I', {}));
                     (void)send_buf(fd, make_ready_frame());
                 } else if (step == 2) {
-                    // Valid row with paused = "false" and save with paused = false.
-                    (void)send_buf(fd, make_data_row({"10", "167", "0", "0", "0", "1"}));
+                    // Row with too few columns.
+                    (void)send_buf(fd, make_data_row({"10", "167"}));
+                    (void)send_buf(fd, make_ready_frame());
+                } else if (step == 3) {
+                    // Valid row with paused = "true".
+                    (void)send_buf(fd, make_data_row({"10", "167", "0", "0", "0", "true"}));
+                    (void)send_buf(fd, make_ready_frame());
+                } else if (step == 4) {
+                    // Valid row with paused = "1".
+                    (void)send_buf(fd, make_data_row({"11", "183", "0", "0", "0", "1"}));
+                    (void)send_buf(fd, make_ready_frame());
+                } else if (step == 5) {
+                    // Valid row with paused = "f".
+                    (void)send_buf(fd, make_data_row({"12", "200", "0", "0", "0", "f"}));
                     (void)send_buf(fd, make_ready_frame());
                 } else {
                     (void)send_buf(fd, make_ready_frame());
@@ -484,9 +503,16 @@ TEST_CASE("pg client handles errors, unsupported auth, null columns, and disconn
         cfg.port = empty_and_false.port();
         hatogin::save::PgStateStore store(cfg);
         CHECK(!store.load().has_value());
-        const auto second = store.load();
-        REQUIRE(second.has_value());
-        CHECK(second->paused);
+        CHECK(!store.load().has_value());
+        const auto paused_true = store.load();
+        REQUIRE(paused_true.has_value());
+        CHECK(paused_true->paused);
+        const auto paused_one = store.load();
+        REQUIRE(paused_one.has_value());
+        CHECK(paused_one->paused);
+        const auto paused_false = store.load();
+        REQUIRE(paused_false.has_value());
+        CHECK(!paused_false->paused);
         CHECK(store.save(hatogin::core::EngineState{.paused = false}));
     }
 }
