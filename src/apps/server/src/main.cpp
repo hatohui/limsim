@@ -4,10 +4,13 @@
 #include <hatogin/save/pg_state_store.hpp>
 #include <hatogin/server/server_app.hpp>
 #include <hatogin/server/server_config.hpp>
+#include <hatogin/sim/sim_runtime.hpp>
+#include <hatogin/sim/world_state.hpp>
 
 #include <atomic>
 #include <csignal>
 #include <iostream>
+#include <string>
 #include <thread>
 
 namespace {
@@ -41,23 +44,41 @@ int main() {
     }
 
     const auto config = hatogin::server::load_server_config();
+    std::cout << "[server] Starting port=" << config.port << " pg=" << config.pg.host << ':'
+              << config.pg.port << '/' << config.pg.database
+              << " verbose=" << (config.verbose_logs ? "true" : "false") << '\n'
+              << std::flush;
 
     hatogin::core::Engine engine;
+    hatogin::sim::WorldState world;
+    std::string content_error;
+    if (!world.catalog.load_directory(config.content_dir, content_error)) {
+        std::cerr << "[server] Failed to load content catalog: " << content_error << '\n'
+                  << std::flush;
+        return 1;
+    }
+    hatogin::sim::register_game_modules(engine, world);
+    std::cout << "[server] Loaded content entries=" << world.catalog.total_count()
+              << " modules=" << engine.module_count() << '\n'
+              << std::flush;
+
     hatogin::save::PgStateStore store(config.pg);
 
     if (store.connect()) {
         if (const auto saved = store.load(); saved.has_value()) {
             engine.load_state(*saved);
-            std::cout << "Loaded state from PostgreSQL at tick " << saved->tick << '\n';
+            std::cout << "[server] Loaded state from PostgreSQL tick=" << saved->tick
+                      << " sim_time_ms=" << saved->sim_time_ms << '\n'
+                      << std::flush;
         } else {
-            std::cout << "Connected to PostgreSQL.\n";
+            std::cout << "[server] Connected to PostgreSQL.\n" << std::flush;
         }
     } else {
-        std::cerr << "PostgreSQL unavailable; running in-memory.\n";
+        std::cerr << "[server] PostgreSQL unavailable; running in-memory.\n" << std::flush;
     }
 
     hatogin::save::PersistenceWorker persistence(engine, store);
-    hatogin::server::ServerApp app(engine, persistence, config.port);
+    hatogin::server::ServerApp app(engine, persistence, config.port, config.verbose_logs);
 
     active_engine().store(&engine);
     active_server().store(&app);
@@ -66,6 +87,7 @@ int main() {
 
     persistence.start();
     std::thread sim_thread(&hatogin::core::Engine::run, &engine);
+    std::cout << "[server] Simulation loop started.\n" << std::flush;
 
     const bool ok = app.run();
 
@@ -74,6 +96,10 @@ int main() {
         sim_thread.join();
     }
     persistence.stop();
+    const auto final_state = engine.get_state();
+    std::cout << "[server] Shutdown complete tick=" << final_state.tick
+              << " sim_time_ms=" << final_state.sim_time_ms << '\n'
+              << std::flush;
 
     active_server().store(nullptr);
     active_engine().store(nullptr);

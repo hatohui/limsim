@@ -1,8 +1,6 @@
 #include <hatogin/net/protocol.hpp>
 
 #include <cctype>
-#include <cmath>
-#include <iomanip>
 #include <locale>
 #include <optional>
 #include <sstream>
@@ -54,20 +52,6 @@ std::optional<std::string> extract_json_string(std::string_view json, std::strin
     return std::string(rest->substr(1, end - 1));
 }
 
-std::optional<double> extract_json_number(std::string_view json, std::string_view key) {
-    const auto rest = find_json_value_start(json, key);
-    if (!rest.has_value() || rest->empty()) {
-        return std::nullopt;
-    }
-    std::istringstream iss{std::string(*rest)};
-    iss.imbue(std::locale::classic());
-    double value = 0.0;
-    if (!(iss >> value) || !std::isfinite(value)) {
-        return std::nullopt;
-    }
-    return value;
-}
-
 ClientMessage parse_json_line(std::string_view json) {
     if (json.size() < 2 || json.front() != '{' || json.back() != '}') {
         return {};
@@ -105,14 +89,21 @@ ClientMessage parse_json_line(std::string_view json) {
             .command = core::ResetCommand{},
         };
     }
-    if (*type == "accel") {
-        const auto value = extract_json_number(json, "value");
-        if (!value.has_value()) {
+    if (*type == "cmd") {
+        const auto target = extract_json_string(json, "target");
+        const auto action = extract_json_string(json, "action");
+        if (!target.has_value() || target->empty() || !action.has_value() || action->empty()) {
             return {};
         }
+        const auto payload = extract_json_string(json, "payload").value_or("");
         return {
             .kind = message_kind::command,
-            .command = core::SetAccelerationCommand{.value = *value},
+            .command =
+                core::ModuleCommand{
+                    .target = *target,
+                    .action = *action,
+                    .payload = payload,
+                },
         };
     }
 
@@ -154,14 +145,22 @@ ClientMessage parse_text_line(std::string_view line) {
             .command = core::ResetCommand{},
         };
     }
-    if (verb == "ACCEL") {
-        double value = 0.0;
-        if (!(iss >> value) || !std::isfinite(value)) {
+    if (verb == "CMD") {
+        std::string target;
+        std::string action;
+        if (!(iss >> target >> action)) {
             return {};
         }
+        std::string rest;
+        std::getline(iss, rest);
         return {
             .kind = message_kind::command,
-            .command = core::SetAccelerationCommand{.value = value},
+            .command =
+                core::ModuleCommand{
+                    .target = std::move(target),
+                    .action = std::move(action),
+                    .payload = std::string(trim_ascii(rest)),
+                },
         };
     }
 
@@ -181,13 +180,12 @@ ClientMessage parse_client_line(std::string_view line) {
     return parse_text_line(trimmed);
 }
 
-std::string format_state_line(const core::EngineState& state) {
+std::string format_state_line(const core::EngineState& state, std::uint64_t server_rss_kb) {
     std::ostringstream oss;
     oss.imbue(std::locale::classic());
-    oss << std::fixed << std::setprecision(4) << R"({"type":"state","tick":)" << state.tick
-        << R"(,"sim_time_ms":)" << state.sim_time_ms << R"(,"position":)" << state.position
-        << R"(,"velocity":)" << state.velocity << R"(,"acceleration":)" << state.acceleration
-        << R"(,"paused":)" << (state.paused ? "true" : "false") << "}\n";
+    oss << R"({"type":"state","tick":)" << state.tick << R"(,"sim_time_ms":)" << state.sim_time_ms
+        << R"(,"paused":)" << (state.paused ? "true" : "false") << R"(,"server_rss_kb":)"
+        << server_rss_kb << "}\n";
     return oss.str();
 }
 

@@ -17,7 +17,15 @@ template <class... Ts> struct Overloaded : Ts... {
 
 } // namespace
 
-Engine::Engine() = default;
+Engine::Engine(std::uint64_t rng_seed) : rng_(rng_seed) {}
+
+void Engine::register_module(std::unique_ptr<ISimModule> module) {
+    if (module == nullptr) {
+        return;
+    }
+    const std::scoped_lock lock(state_mutex_);
+    modules_.push_back(std::move(module));
+}
 
 void Engine::run() {
     running_.store(true);
@@ -79,9 +87,28 @@ std::uint64_t Engine::state_revision() const {
     return state_revision_;
 }
 
+std::uint64_t Engine::rng_seed() const {
+    const std::scoped_lock lock(state_mutex_);
+    return rng_.seed();
+}
+
+std::size_t Engine::module_count() const {
+    const std::scoped_lock lock(state_mutex_);
+    return modules_.size();
+}
+
 std::uint64_t Engine::compute_sim_time_ms(tick_t tick) const {
     const double seconds = static_cast<double>(tick) * clock_.timestep_duration.count();
     return static_cast<std::uint64_t>(std::llround(seconds * 1000.0));
+}
+
+TickContext Engine::make_tick_context() {
+    return {
+        .tick = state_.tick,
+        .sim_time_ms = state_.sim_time_ms,
+        .dt_seconds = clock_.timestep_duration.count(),
+        .rng = rng_,
+    };
 }
 
 void Engine::apply_commands() {
@@ -97,16 +124,27 @@ void Engine::apply_commands() {
 
     const std::scoped_lock lock(state_mutex_);
     for (const auto& cmd : commands) {
-        std::visit(
-            Overloaded{
-                [this](const SetAccelerationCommand& accel) { state_.acceleration = accel.value; },
-                [this](const SetPausedCommand& pause) { state_.paused = pause.paused; },
-                [this](const ResetCommand& /*reset*/) {
-                    state_ = EngineState{};
-                    clock_.simulated_time = duration::zero();
-                },
-            },
-            cmd);
+        std::visit(Overloaded{
+                       [this](const SetPausedCommand& pause) { state_.paused = pause.paused; },
+                       [this](const ResetCommand& /*reset*/) {
+                           state_ = EngineState{};
+                           clock_.simulated_time = duration::zero();
+                           rng_.reset();
+                           for (auto& module : modules_) {
+                               module->on_reset();
+                           }
+                       },
+                       [this](const ModuleCommand& module_cmd) {
+                           auto ctx = make_tick_context();
+                           for (auto& module : modules_) {
+                               if (module_cmd.target.empty() ||
+                                   module->name() == module_cmd.target) {
+                                   module->on_command(module_cmd, ctx);
+                               }
+                           }
+                       },
+                   },
+                   cmd);
         ++state_revision_;
     }
 }
@@ -120,9 +158,12 @@ void Engine::update() {
     ++state_.tick;
     clock_.simulated_time += clock_.timestep_duration;
     state_.sim_time_ms = compute_sim_time_ms(state_.tick);
-    const double dt = clock_.timestep_duration.count();
-    state_.velocity += state_.acceleration * dt;
-    state_.position += state_.velocity * dt;
+
+    auto ctx = make_tick_context();
+    for (auto& module : modules_) {
+        module->on_tick(ctx);
+    }
+
     ++state_revision_;
 }
 

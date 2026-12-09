@@ -7,11 +7,21 @@
 using namespace hatogin::net;
 
 TEST_CASE("protocol parses NDJSON commands and edge cases") {
-    const auto accel = parse_client_line("  {\"type\" : \"accel\" , \"value\" : 3.5}  \r\n");
-    CHECK(accel.kind == message_kind::command);
-    REQUIRE(std::holds_alternative<hatogin::core::SetAccelerationCommand>(accel.command));
-    CHECK(std::get<hatogin::core::SetAccelerationCommand>(accel.command).value ==
-          doctest::Approx(3.5));
+    const auto cmd = parse_client_line(
+        "  {\"type\" : \"cmd\" , \"target\" : \"player\" , \"action\" : \"move\" , "
+        "\"payload\" : \"1,0\"}  \r\n");
+    CHECK(cmd.kind == message_kind::command);
+    REQUIRE(std::holds_alternative<hatogin::core::ModuleCommand>(cmd.command));
+    const auto& module_cmd = std::get<hatogin::core::ModuleCommand>(cmd.command);
+    CHECK(module_cmd.target == "player");
+    CHECK(module_cmd.action == "move");
+    CHECK(module_cmd.payload == "1,0");
+
+    const auto cmd_no_payload =
+        parse_client_line(R"({"type":"cmd","target":"player","action":"drop"})");
+    CHECK(cmd_no_payload.kind == message_kind::command);
+    REQUIRE(std::holds_alternative<hatogin::core::ModuleCommand>(cmd_no_payload.command));
+    CHECK(std::get<hatogin::core::ModuleCommand>(cmd_no_payload.command).payload.empty());
 
     const auto pause = parse_client_line(R"({"type": "pause"})");
     CHECK(pause.kind == message_kind::command);
@@ -38,21 +48,23 @@ TEST_CASE("protocol parses NDJSON commands and edge cases") {
     CHECK(parse_client_line(R"({"type":"unclosed})").kind == message_kind::invalid);
     CHECK(parse_client_line(R"({"note":"type","type":"ping"})").kind == message_kind::ping);
     CHECK(parse_client_line(R"({"a":"type" , "type" : "ping"})").kind == message_kind::ping);
-    CHECK(parse_client_line(R"({"type":"accel"})").kind == message_kind::invalid);
-    CHECK(parse_client_line(R"({"type":"accel","value":})").kind == message_kind::invalid);
-    CHECK(parse_client_line(R"({"type":"accel","value":"nope"})").kind == message_kind::invalid);
-    CHECK(parse_client_line(R"({"type":"accel","value":1e999})").kind == message_kind::invalid);
+    CHECK(parse_client_line(R"({"type":"cmd"})").kind == message_kind::invalid);
+    CHECK(parse_client_line(R"({"type":"cmd","target":"player"})").kind == message_kind::invalid);
+    CHECK(parse_client_line(R"({"type":"cmd","target":"","action":"move"})").kind ==
+          message_kind::invalid);
     CHECK(parse_client_line(R"({"type":"unknown"})").kind == message_kind::invalid);
     CHECK(parse_client_line("{broken").kind == message_kind::invalid);
     CHECK(parse_client_line("{").kind == message_kind::invalid);
 }
 
 TEST_CASE("protocol parses plain text CLI fallback commands") {
-    const auto accel = parse_client_line("ACCEL 3.5");
-    CHECK(accel.kind == message_kind::command);
-    REQUIRE(std::holds_alternative<hatogin::core::SetAccelerationCommand>(accel.command));
-    CHECK(std::get<hatogin::core::SetAccelerationCommand>(accel.command).value ==
-          doctest::Approx(3.5));
+    const auto cmd = parse_client_line("CMD player move 1,0");
+    CHECK(cmd.kind == message_kind::command);
+    REQUIRE(std::holds_alternative<hatogin::core::ModuleCommand>(cmd.command));
+    const auto& module_cmd = std::get<hatogin::core::ModuleCommand>(cmd.command);
+    CHECK(module_cmd.target == "player");
+    CHECK(module_cmd.action == "move");
+    CHECK(module_cmd.payload == "1,0");
 
     const auto pause = parse_client_line("PAUSE");
     CHECK(pause.kind == message_kind::command);
@@ -71,8 +83,8 @@ TEST_CASE("protocol parses plain text CLI fallback commands") {
     CHECK(parse_client_line("SAVE").kind == message_kind::save_now);
     CHECK(parse_client_line("GET").kind == message_kind::get_state);
     CHECK(parse_client_line("PING").kind == message_kind::ping);
-    CHECK(parse_client_line("ACCEL nope").kind == message_kind::invalid);
-    CHECK(parse_client_line("ACCEL").kind == message_kind::invalid);
+    CHECK(parse_client_line("CMD player").kind == message_kind::invalid);
+    CHECK(parse_client_line("CMD").kind == message_kind::invalid);
     CHECK(parse_client_line("UNKNOWN").kind == message_kind::invalid);
 }
 
@@ -80,20 +92,17 @@ TEST_CASE("protocol formats NDJSON server responses") {
     const hatogin::core::EngineState state{
         .tick = 42,
         .sim_time_ms = 700,
-        .position = 1.25,
-        .velocity = 2.5,
-        .acceleration = -0.5,
         .paused = true,
     };
 
-    CHECK(format_state_line(state) ==
-          "{\"type\":\"state\",\"tick\":42,\"sim_time_ms\":700,\"position\":1.2500,"
-          "\"velocity\":2.5000,\"acceleration\":-0.5000,\"paused\":true}\n");
+    CHECK(format_state_line(state, 14336) ==
+          "{\"type\":\"state\",\"tick\":42,\"sim_time_ms\":700,\"paused\":true,"
+          "\"server_rss_kb\":14336}\n");
     hatogin::core::EngineState running = state;
     running.paused = false;
     CHECK(format_state_line(running) ==
-          "{\"type\":\"state\",\"tick\":42,\"sim_time_ms\":700,\"position\":1.2500,"
-          "\"velocity\":2.5000,\"acceleration\":-0.5000,\"paused\":false}\n");
+          "{\"type\":\"state\",\"tick\":42,\"sim_time_ms\":700,\"paused\":false,"
+          "\"server_rss_kb\":0}\n");
     CHECK(format_pong_line() == "{\"type\":\"pong\"}\n");
     CHECK(format_ok_line("saved") == "{\"type\":\"ok\",\"event\":\"saved\"}\n");
     CHECK(format_error_line("unknown_command") ==

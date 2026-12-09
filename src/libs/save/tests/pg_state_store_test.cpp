@@ -249,7 +249,7 @@ TEST_CASE("pg state store connects, saves, and loads via wire protocol") {
             if (type == 'Q') {
                 ++query_idx;
                 if (body.find("SELECT ") != std::string::npos) {
-                    (void)send_buf(fd, make_data_row({"42", "700", "1.25", "2.5", "-0.5", "t"}));
+                    (void)send_buf(fd, make_data_row({"42", "700", "t"}));
                 }
                 (void)send_buf(fd, make_frame('C', {'O', 'K', '\0'}));
                 (void)send_buf(fd, make_ready_frame());
@@ -268,9 +268,6 @@ TEST_CASE("pg state store connects, saves, and loads via wire protocol") {
     const hatogin::core::EngineState expected{
         .tick = 42,
         .sim_time_ms = 700,
-        .position = 1.25,
-        .velocity = 2.5,
-        .acceleration = -0.5,
         .paused = true,
     };
     CHECK(store.save(expected));
@@ -279,9 +276,6 @@ TEST_CASE("pg state store connects, saves, and loads via wire protocol") {
     REQUIRE(loaded.has_value());
     CHECK(loaded->tick == 42);
     CHECK(loaded->sim_time_ms == 700);
-    CHECK(loaded->position == doctest::Approx(1.25));
-    CHECK(loaded->velocity == doctest::Approx(2.5));
-    CHECK(loaded->acceleration == doctest::Approx(-0.5));
     CHECK(loaded->paused);
 }
 
@@ -341,8 +335,7 @@ TEST_CASE("pg client handles errors, unsupported auth, null columns, and disconn
                 if (step == 1) {
                     // Return invalid numeric row with a NULL column to exercise parse_data_row &
                     // catch.
-                    (void)send_buf(
-                        fd, make_data_row({"not_a_number", std::nullopt, "0", "0", "0", "f"}));
+                    (void)send_buf(fd, make_data_row({"not_a_number", std::nullopt, "f"}));
                     (void)send_buf(fd, make_ready_frame());
                 } else {
                     // Return SQL error frame.
@@ -483,15 +476,15 @@ TEST_CASE("pg client handles errors, unsupported auth, null columns, and disconn
                     (void)send_buf(fd, make_ready_frame());
                 } else if (step == 3) {
                     // Valid row with paused = "true".
-                    (void)send_buf(fd, make_data_row({"10", "167", "0", "0", "0", "true"}));
+                    (void)send_buf(fd, make_data_row({"10", "167", "true"}));
                     (void)send_buf(fd, make_ready_frame());
                 } else if (step == 4) {
                     // Valid row with paused = "1".
-                    (void)send_buf(fd, make_data_row({"11", "183", "0", "0", "0", "1"}));
+                    (void)send_buf(fd, make_data_row({"11", "183", "1"}));
                     (void)send_buf(fd, make_ready_frame());
                 } else if (step == 5) {
                     // Valid row with paused = "f".
-                    (void)send_buf(fd, make_data_row({"12", "200", "0", "0", "0", "f"}));
+                    (void)send_buf(fd, make_data_row({"12", "200", "f"}));
                     (void)send_buf(fd, make_ready_frame());
                 } else {
                     (void)send_buf(fd, make_ready_frame());

@@ -14,7 +14,7 @@
 ## Technical Behavior
 
 - `StateStore` defines the storage contract (`load()`, `save(state)`) so `PersistenceWorker` is unit-tested with in-memory fakes (`libs/save/tests/persistence_test.cpp`) without requiring PostgreSQL.
-- `PgStateStore` persists row `id = 1` in `engine_state` (`tick`, `sim_time_ms`, `position`, `velocity`, `acceleration`, `paused`, `updated_at`).
+- `PgStateStore` persists row `id = 1` in `engine_state` (`tick`, `sim_time_ms`, `paused`, `updated_at`).
 - `ensure_schema()` creates `engine_state` if absent and runs `ALTER TABLE ... ADD COLUMN IF NOT EXISTS sim_time_ms BIGINT NOT NULL DEFAULT 0` for forward compatibility with older databases.
 
 ## What It Affects

@@ -1,0 +1,17 @@
+{
+    "name": "Hatogin.Runtime",
+    "rootNamespace": "Hatogin.Runtime",
+    "references": [
+        "Hatogin.Protocol",
+        "Hatogin.Transport"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
