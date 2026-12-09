@@ -79,11 +79,31 @@ jobs:
       - name: Install Unity CLI
         uses: Unity-Technologies/setup-unity-cli@v1
 
-      - name: Restore Unity download cache
-        uses: actions/cache@v4
+      - name: Resolve Unity Editor path
+        id: editor_dir
+        run: |
+          base_dir="$(unity install-path --get --format json | jq -r '.data.path')"
+          editor_path="${base_dir}/${{ steps.unity_version.outputs.version }}"
+          echo "path=${editor_path}" >> "$GITHUB_OUTPUT"
+          echo "bin=${editor_path}/Editor/Unity" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Unity Editor cache
+        id: editor_cache
+        uses: actions/cache/restore@v6
         with:
-          path: ~/.config/unityhub/downloads
-          key: unity-downloads-linux-${{ steps.unity_version.outputs.version }}
+          path: ${{ steps.editor_dir.outputs.path }}
+          key: unity-editor-Linux-${{ steps.unity_version.outputs.version }}
+
+      - name: Install Unity Editor
+        if: steps.editor_cache.outputs.cache-hit != 'true'
+        run: unity install "${{ steps.unity_version.outputs.version }}" --yes --accept-eula
+
+      - name: Save Unity Editor cache
+        if: steps.editor_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.editor_dir.outputs.path }}
+          key: unity-editor-Linux-${{ steps.unity_version.outputs.version }}
 
       - name: Compute Unity Library cache key
         id: cache_key
@@ -91,20 +111,18 @@ jobs:
         run: echo "key=$(unity cache key --target StandaloneLinux64 --format human)" >> "$GITHUB_OUTPUT"
 
       - name: Cache Unity Library
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.UNITY_DIR }}/Library
           key: unity-library-Linux-${{ steps.cache_key.outputs.key }}
           restore-keys: |
             unity-library-Linux-
 
-      - name: Install Unity Editor
-        run: unity install "${{ steps.unity_version.outputs.version }}" --yes --accept-eula
-
       - name: Activate Unity license
         env:
           UNITY_LICENSE_SERIAL: ${{ secrets.UNITY_LICENSE_SERIAL }}
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          EDITOR_BIN: ${{ steps.editor_dir.outputs.bin }}
         run: |
           set -euo pipefail
           if [[ -n "$UNITY_LICENSE_SERIAL" ]]; then
@@ -118,12 +136,12 @@ jobs:
               printf '%s' "$UNITY_LICENSE" | base64 --decode > "$lic_raw"
             fi
             if grep -q '<Signature' "$lic_raw"; then
-              lic_file="$RUNNER_TEMP/Unity_lic.ulf"
+              mv "$lic_raw" "$RUNNER_TEMP/Unity_lic.ulf"
+              unity license activate --file "$RUNNER_TEMP/Unity_lic.ulf"
             else
-              lic_file="$RUNNER_TEMP/Unity_lic.xml"
+              mv "$lic_raw" "$RUNNER_TEMP/Unity_lic.xml"
+              "$EDITOR_BIN" -batchmode -nographics -manualLicenseFile "$RUNNER_TEMP/Unity_lic.xml" -quit -logfile -
             fi
-            mv "$lic_raw" "$lic_file"
-            unity license activate --file "$lic_file"
           else
             echo "::error::Set UNITY_LICENSE or UNITY_LICENSE_SERIAL in repository secrets."
             exit 1
