@@ -20,6 +20,7 @@ on:
       - "CMakePresets.json"
       - ".github/workflows/cd.game.yml"
       - ".github/workflows/reusable.package-game.yml"
+      - ".github/actions/package/**"
   workflow_dispatch:
 
 jobs:

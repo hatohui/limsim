@@ -141,38 +141,11 @@ jobs:
           name: limsim-player-${{ matrix.label }}
           path: stage
 
-      - name: Assemble playable bundle (Windows)
-        if: matrix.label == 'Windows'
-        run: |
-          set -euo pipefail
-          mkdir -p release-packages
-          printf '%s\r\n' \
-            '@echo off' \
-            'setlocal' \
-            'set ROOT=%~dp0' \
-            'start "" /B "%ROOT%server\server.exe"' \
-            '"%ROOT%Limsim.exe"' \
-            'taskkill /IM server.exe /F >nul 2>&1' \
-            > stage/play.bat
-          (cd stage && zip -qr "../release-packages/${{ matrix.archive_name }}" .)
-
-      - name: Assemble playable bundle (Linux)
-        if: matrix.label == 'Linux'
-        run: |
-          set -euo pipefail
-          mkdir -p release-packages
-          chmod +x stage/server/server stage/Limsim.x86_64
-          printf '%s\n' \
-            '#!/usr/bin/env bash' \
-            'set -euo pipefail' \
-            'ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"' \
-            '"$ROOT/server/server" &' \
-            'SERVER_PID=$!' \
-            'trap '\''kill "$SERVER_PID" 2>/dev/null || true'\'' EXIT' \
-            '"$ROOT/Limsim.x86_64"' \
-            > stage/play.sh
-          chmod +x stage/play.sh
-          tar -C stage -czf "release-packages/${{ matrix.archive_name }}" .
+      - name: Assemble playable bundle
+        uses: ./.github/actions/package
+        with:
+          platform: ${{ matrix.label }}
+          archive-name: ${{ matrix.archive_name }}
 
       - name: Upload packages
         uses: actions/upload-artifact@v7
@@ -180,4 +153,12 @@ jobs:
           name: limsim-game-${{ matrix.label }}
           path: release-packages/*
           if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload Unity debug symbols
+        uses: actions/upload-artifact@v7
+        with:
+          name: limsim-debug-${{ matrix.label }}
+          path: debug-symbols/*
+          if-no-files-found: ignore
           retention-days: 7

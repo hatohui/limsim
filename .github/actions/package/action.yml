@@ -1,0 +1,82 @@
+name: Package playable game bundle
+description: Strips Unity do-not-ship folders and packages the Unity player with the C++ server.
+
+inputs:
+  platform:
+    description: Target platform (Windows or Linux)
+    required: true
+  archive-name:
+    description: Output archive filename
+    required: true
+  stage-dir:
+    description: Directory containing staged Unity player and server binary
+    required: false
+    default: stage
+  output-dir:
+    description: Output directory for the packaged archive
+    required: false
+    default: release-packages
+  debug-dir:
+    description: Output directory for stripped Unity backup/debug folders
+    required: false
+    default: debug-symbols
+
+runs:
+  using: composite
+  steps:
+    - name: Strip Unity do-not-ship folders
+      shell: bash
+      env:
+        STAGE_DIR: ${{ inputs.stage-dir }}
+        DEBUG_DIR: ${{ inputs.debug-dir }}
+      run: |
+        set -euo pipefail
+        shopt -s nullglob
+        mkdir -p "$DEBUG_DIR"
+        for dir in "$STAGE_DIR"/*_BackUpThisFolder_ButDontShipItWithYourGame "$STAGE_DIR"/*_BurstDebugInformation_DoNotShip; do
+          mv "$dir" "$DEBUG_DIR/"
+        done
+
+    - name: Assemble playable bundle (Windows)
+      if: inputs.platform == 'Windows'
+      shell: bash
+      env:
+        STAGE_DIR: ${{ inputs.stage-dir }}
+        OUTPUT_DIR: ${{ inputs.output-dir }}
+        ARCHIVE_NAME: ${{ inputs.archive-name }}
+      run: |
+        set -euo pipefail
+        mkdir -p "$OUTPUT_DIR"
+        out_abs="$(cd "$OUTPUT_DIR" && pwd)/$ARCHIVE_NAME"
+        printf '%s\r\n' \
+          '@echo off' \
+          'setlocal' \
+          'set ROOT=%~dp0' \
+          'start "" /B "%ROOT%server\server.exe"' \
+          '"%ROOT%Limsim.exe"' \
+          'taskkill /IM server.exe /F >nul 2>&1' \
+          > "$STAGE_DIR/play.bat"
+        (cd "$STAGE_DIR" && zip -qr "$out_abs" .)
+
+    - name: Assemble playable bundle (Linux)
+      if: inputs.platform == 'Linux'
+      shell: bash
+      env:
+        STAGE_DIR: ${{ inputs.stage-dir }}
+        OUTPUT_DIR: ${{ inputs.output-dir }}
+        ARCHIVE_NAME: ${{ inputs.archive-name }}
+      run: |
+        set -euo pipefail
+        mkdir -p "$OUTPUT_DIR"
+        chmod +x "$STAGE_DIR/server/server" "$STAGE_DIR/Limsim.x86_64"
+        printf '%s\n' \
+          '#!/usr/bin/env bash' \
+          'set -euo pipefail' \
+          'ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"' \
+          '"$ROOT/server/server" &' \
+          'SERVER_PID=$!' \
+          'trap '\''kill "$SERVER_PID" 2>/dev/null || true'\'' EXIT' \
+          '"$ROOT/Limsim.x86_64"' \
+          > "$STAGE_DIR/play.sh"
+        chmod +x "$STAGE_DIR/play.sh"
+        tar -C "$STAGE_DIR" -czf "$OUTPUT_DIR/$ARCHIVE_NAME" .
