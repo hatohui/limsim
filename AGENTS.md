@@ -76,3 +76,4 @@ CI analyzes every pull request and `main` with SonarQube Cloud, using coverage f
 - **No silent changes.** State any design choice the owner did not give, in your reply or PR.
 - **No leftovers.** Replace old code instead of commenting it out. Git history explains changes.
 - **Comment sparingly.** Comment at the start of a block, function or class only when the code doesn't make it obvious.
+- **No filler or parenthetical asides.** Keep code, logs, comments, and docs direct and minimal (e.g., `Connected to PostgreSQL.`, not `Connected to PostgreSQL (starting fresh state)`).

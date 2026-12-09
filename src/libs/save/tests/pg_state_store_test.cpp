@@ -359,4 +359,134 @@ TEST_CASE("pg client handles errors, unsupported auth, null columns, and disconn
         CHECK(!store.load().has_value());
         CHECK(!store.save(hatogin::core::EngineState{}));
     }
+
+    // Connection failures (closed port and unresolvable host).
+    {
+        sock_t tmp = ::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+        sockaddr_in addr{};
+        addr.sin_family = AF_INET;
+        addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        addr.sin_port = 0;
+        (void)::bind(tmp, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr));
+        sockaddr_in bound{};
+#ifdef _WIN32
+        int blen = sizeof(bound);
+#else
+        socklen_t blen = sizeof(bound);
+#endif
+        (void)::getsockname(tmp, reinterpret_cast<sockaddr*>(&bound), &blen);
+        const std::uint16_t closed_port = ntohs(bound.sin_port);
+        close_sock(tmp);
+
+        hatogin::save::PgConfig cfg;
+        cfg.host = "127.0.0.1";
+        cfg.port = closed_port;
+        hatogin::save::PgStateStore store(cfg);
+        CHECK(!store.connect());
+        CHECK(!store.load().has_value());
+        CHECK(!store.save(hatogin::core::EngineState{}));
+    }
+
+    // EOF mid-handshake, EOF mid-query, invalid frame length, empty/truncated DataRow, schema
+    // errors.
+    {
+        MockPgServer eof_startup([](sock_t fd) { (void)read_startup(fd); });
+        hatogin::save::PgConfig cfg;
+        cfg.host = "127.0.0.1";
+        cfg.port = eof_startup.port();
+        hatogin::save::PgClient client;
+        CHECK(!client.connect(cfg));
+    }
+
+    {
+        MockPgServer bad_frame([](sock_t fd) {
+            if (!read_startup(fd)) {
+                return;
+            }
+            (void)send_buf(fd, make_auth_frame(0U));
+            (void)send_buf(fd, make_ready_frame());
+
+            char type = 0;
+            std::string body;
+            if (read_client_msg(fd, type, body) && type == 'Q') {
+                // Send a truncated DataRow (<2 bytes), a DataRow with truncated column, then
+                // invalid frame len (<4).
+                (void)send_buf(fd, make_frame('D', {'x'}));
+                std::vector<char> bad_row;
+                push_be16(bad_row, 1U);
+                push_be32(bad_row, 100U);
+                bad_row.push_back('a');
+                (void)send_buf(fd, make_frame('D', bad_row));
+                std::vector<char> short_frame = {'C', 0, 0, 0, 2};
+                (void)send_buf(fd, short_frame);
+            }
+        });
+        hatogin::save::PgConfig cfg;
+        cfg.host = "127.0.0.1";
+        cfg.port = bad_frame.port();
+        hatogin::save::PgClient client;
+        REQUIRE(client.connect(cfg));
+        CHECK(!client.query("SELECT 1;").ok);
+    }
+
+    {
+        MockPgServer schema_err([](sock_t fd) {
+            if (!read_startup(fd)) {
+                return;
+            }
+            (void)send_buf(fd, make_auth_frame(0U));
+            (void)send_buf(fd, make_ready_frame());
+
+            char type = 0;
+            std::string body;
+            if (read_client_msg(fd, type, body) && type == 'Q') {
+                (void)send_buf(fd, make_frame('E', {'E', '\0'}));
+                (void)send_buf(fd, make_ready_frame());
+            }
+        });
+        hatogin::save::PgConfig cfg;
+        cfg.host = "127.0.0.1";
+        cfg.port = schema_err.port();
+        hatogin::save::PgStateStore store(cfg);
+        CHECK(!store.connect());
+    }
+
+    {
+        MockPgServer empty_and_false([](sock_t fd) {
+            if (!read_startup(fd)) {
+                return;
+            }
+            (void)send_buf(fd, make_auth_frame(0U));
+            (void)send_buf(fd, make_ready_frame());
+
+            char type = 0;
+            std::string body;
+            int step = 0;
+            while (read_client_msg(fd, type, body)) {
+                if (type == 'X') {
+                    break;
+                }
+                ++step;
+                if (step == 1) {
+                    // Empty SELECT result.
+                    (void)send_buf(fd, make_ready_frame());
+                } else if (step == 2) {
+                    // Valid row with paused = "false" and save with paused = false.
+                    (void)send_buf(fd, make_data_row({"10", "167", "0", "0", "0", "1"}));
+                    (void)send_buf(fd, make_ready_frame());
+                } else {
+                    (void)send_buf(fd, make_ready_frame());
+                }
+            }
+        });
+        hatogin::save::PgConfig cfg;
+        cfg.host = "127.0.0.1";
+        cfg.port = empty_and_false.port();
+        hatogin::save::PgStateStore store(cfg);
+        CHECK(!store.load().has_value());
+        const auto second = store.load();
+        REQUIRE(second.has_value());
+        CHECK(second->paused);
+        CHECK(store.save(hatogin::core::EngineState{.paused = false}));
+    }
 }

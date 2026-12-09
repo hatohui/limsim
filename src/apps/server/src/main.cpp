@@ -50,11 +50,10 @@ int main() {
             engine.load_state(*saved);
             std::cout << "Loaded state from PostgreSQL at tick " << saved->tick << '\n';
         } else {
-            std::cout << "Connected to PostgreSQL (starting fresh state)\n";
+            std::cout << "Connected to PostgreSQL.\n";
         }
     } else {
-        std::cerr << "Warning: PostgreSQL unavailable at startup, running in-memory until DB "
-                     "reconnects\n";
+        std::cerr << "PostgreSQL unavailable; running in-memory.\n";
     }
 
     hatogin::save::PersistenceWorker persistence(engine, store);

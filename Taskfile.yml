@@ -18,6 +18,11 @@ tasks:
     cmds:
       - task: server:build
 
+  test:
+    desc: Run C++ unit tests
+    cmds:
+      - task: server:test
+
   restart:
     desc: Restart both the game and the server
     cmds:

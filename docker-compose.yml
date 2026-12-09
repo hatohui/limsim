@@ -4,8 +4,9 @@ services:
     container_name: limsim-postgres
     environment:
       POSTGRES_USER: limsim
+      POSTGRES_PASSWORD: limsim
       POSTGRES_DB: limsim
-      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_HOST_AUTH_METHOD: password
     ports:
       - "127.0.0.1:5432:5432"
     volumes:

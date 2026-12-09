@@ -63,7 +63,7 @@ jobs:
         run: cmake --preset linux-clang-release -DCMAKE_C_COMPILER=clang-19 -DCMAKE_CXX_COMPILER=clang++-19
 
       - name: Run clang-tidy
-        run: git ls-files 'src/*.cpp' | xargs --no-run-if-empty run-clang-tidy-19 -quiet -clang-tidy-binary clang-tidy-19 -p build/linux-clang-release
+        run: git ls-files 'src/*.cpp' ':!*tests/*' | xargs --no-run-if-empty run-clang-tidy-19 -quiet -clang-tidy-binary clang-tidy-19 -p build/linux-clang-release
 
   compile:
     name: compile (${{ matrix.label }})

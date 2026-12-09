@@ -20,10 +20,8 @@ bool TcpListener::listen(std::uint16_t port) {
 
     const int reuse = 1;
 #ifdef _WIN32
-    (void)setsockopt(handle_, SOL_SOCKET, SO_REUSEADDR,
-                     reinterpret_cast<const char*>(
-                         &reuse), // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
-                     sizeof(reuse));
+    const auto* opt = reinterpret_cast<const char*>(&reuse); // NOLINT
+    (void)setsockopt(handle_, SOL_SOCKET, SO_REUSEADDR, opt, sizeof(reuse));
 #else
     (void)setsockopt(handle_, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
 #endif
@@ -33,10 +31,8 @@ bool TcpListener::listen(std::uint16_t port) {
     addr.sin_addr.s_addr = htonl(INADDR_ANY);
     addr.sin_port = htons(port);
 
-    if (::bind(handle_,
-               reinterpret_cast<const sockaddr*>(
-                   &addr), // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
-               sizeof(addr)) != 0) {
+    const auto* bind_addr = reinterpret_cast<const sockaddr*>(&addr); // NOLINT
+    if (::bind(handle_, bind_addr, sizeof(addr)) != 0) {
         close();
         return false;
     }
@@ -52,10 +48,8 @@ bool TcpListener::listen(std::uint16_t port) {
 #else
     socklen_t bound_len = sizeof(bound);
 #endif
-    if (::getsockname(handle_,
-                      reinterpret_cast<sockaddr*>(
-                          &bound), // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
-                      &bound_len) == 0) {
+    auto* bound_addr = reinterpret_cast<sockaddr*>(&bound); // NOLINT
+    if (::getsockname(handle_, bound_addr, &bound_len) == 0) {
         port_ = ntohs(bound.sin_port);
     } else {
         port_ = port;

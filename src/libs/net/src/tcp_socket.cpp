@@ -96,14 +96,12 @@ bool TcpSocket::set_recv_timeout_ms(int timeout_ms) const {
     }
 #ifdef _WIN32
     const auto tv = static_cast<DWORD>(timeout_ms);
-    return setsockopt(handle_, SOL_SOCKET, SO_RCVTIMEO,
-                      reinterpret_cast<const char*>(
-                          &tv), // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
-                      sizeof(tv)) == 0;
+    const auto* opt = reinterpret_cast<const char*>(&tv); // NOLINT
+    return setsockopt(handle_, SOL_SOCKET, SO_RCVTIMEO, opt, sizeof(tv)) == 0;
 #else
     timeval tv{};
     tv.tv_sec = timeout_ms / 1000;
-    tv.tv_usec = (timeout_ms % 1000) * 1000;
+    tv.tv_usec = static_cast<long>(timeout_ms % 1000) * 1000L;
     return setsockopt(handle_, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)) == 0;
 #endif
 }

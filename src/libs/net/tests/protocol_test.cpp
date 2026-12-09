@@ -86,6 +86,11 @@ TEST_CASE("protocol formats NDJSON server responses") {
     CHECK(format_state_line(state) ==
           "{\"type\":\"state\",\"tick\":42,\"sim_time_ms\":700,\"position\":1.2500,"
           "\"velocity\":2.5000,\"acceleration\":-0.5000,\"paused\":true}\n");
+    hatogin::core::EngineState running = state;
+    running.paused = false;
+    CHECK(format_state_line(running) ==
+          "{\"type\":\"state\",\"tick\":42,\"sim_time_ms\":700,\"position\":1.2500,"
+          "\"velocity\":2.5000,\"acceleration\":-0.5000,\"paused\":false}\n");
     CHECK(format_pong_line() == "{\"type\":\"pong\"}\n");
     CHECK(format_ok_line("saved") == "{\"type\":\"ok\",\"event\":\"saved\"}\n");
     CHECK(format_error_line("unknown_command") ==

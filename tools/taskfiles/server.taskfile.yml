@@ -37,6 +37,39 @@ tasks:
           cmake --workflow --preset "$preset"
         platforms: [linux, darwin]
 
+  test:
+    desc: Run C++ unit tests (override with PRESET=...)
+    cmds:
+      - cmd: |
+          pwsh -NoProfile -Command '
+            $preset = if ($env:PRESET) { $env:PRESET } else { "windows-mingw-debug" }
+            $clionBins = @(
+              "D:\Applications\IDEs\CLion\bin\cmake\win\x64\bin",
+              "D:\Applications\IDEs\CLion\bin\ninja\win\x64",
+              "D:\Applications\IDEs\CLion\bin\mingw\bin"
+            ) | Where-Object { Test-Path $_ }
+            if ($clionBins.Count -gt 0) {
+              $env:PATH = ($clionBins -join ";") + ";" + $env:PATH
+            }
+            if (-not (Test-Path "build/$preset")) {
+              cmake --workflow --preset $preset
+              exit $LASTEXITCODE
+            }
+            cmake --build --preset $preset
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            ctest --preset $preset --output-on-failure
+            exit $LASTEXITCODE
+          '
+        platforms: [windows]
+      - cmd: |
+          preset="${PRESET:-linux-gcc-debug}"
+          if [ ! -d "build/$preset" ]; then
+            cmake --workflow --preset "$preset"
+          else
+            cmake --build --preset "$preset" && ctest --preset "$preset" --output-on-failure
+          fi
+        platforms: [linux, darwin]
+
   db:up:
     internal: true
     cmds:
