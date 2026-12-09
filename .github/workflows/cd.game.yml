@@ -130,10 +130,14 @@ jobs:
             unity license activate --non-interactive
           elif [[ -n "$UNITY_LICENSE" ]]; then
             umask 077
-            printf '%s' "$UNITY_LICENSE" | base64 --decode > "$RUNNER_TEMP/Unity_lic.ulf"
+            if [[ "$UNITY_LICENSE" == *"<License"* || "$UNITY_LICENSE" == *"<?xml"* ]]; then
+              printf '%s' "$UNITY_LICENSE" > "$RUNNER_TEMP/Unity_lic.ulf"
+            else
+              printf '%s' "$UNITY_LICENSE" | base64 --decode > "$RUNNER_TEMP/Unity_lic.ulf"
+            fi
             unity license activate --non-interactive --file "$RUNNER_TEMP/Unity_lic.ulf"
           else
-            echo "::error::Set UNITY_LICENSE (base64 .ulf) or UNITY_LICENSE_SERIAL in repository secrets."
+            echo "::error::Set UNITY_LICENSE (raw .ulf XML or base64) or UNITY_LICENSE_SERIAL in repository secrets."
             exit 1
           fi
 
