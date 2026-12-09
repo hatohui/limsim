@@ -1,0 +1,24 @@
+# Engine Index
+
+Module-by-module technical specifications for the C++23 `hatogin` engine (`src/libs/`, `src/api/`, `src/apps/server/`). Each module doc records what it owns, how it executes, and what downstream modules it affects.
+
+## Folders
+
+| Folder | Target | Holds | Info you can find |
+|---|---|---|---|
+| [core/](core/README.md) | `libs/core` | Clock, tick loop, commands, state, determinism | Fixed-timestep math, mutex/threading boundaries, command queue drain, state mutation, and RNG/ID rules |
+| [sim/](sim/README.md) | `libs/sim` | Domain simulation modules | Module ownership (`player`, `lab`, `samples`, `chemistry`, `business`, `missions`, `story`), phase order, and cross-module event impact |
+| [net/](net/README.md) | `libs/net` | Wire protocol and TCP sockets | Text line parsing/formatting, socket timeout semantics, and client-facing wire contract |
+| [save/](save/README.md) | `libs/save` | Persistence worker and state stores | Background dirty-flush loop, `StateStore` / `PgStateStore` contract, and snapshot versioning |
+| [api/](api/README.md) | `src/api` | Native C ABI surface | `hatogin.h` exports, opaque handles, and C boundary constraints |
+| [server/](server/README.md) | `apps/server` | Headless server composition root | Accept loop, per-client broadcaster thread, command dispatch, and wiring between `core`, `net`, and `save` |
+
+## Cross-Module Impact Map
+
+| Change in | Affects |
+|---|---|
+| `core::EngineClock` (`timestep_duration`, `time_scale`) | Tick rate, `simulated_time` progression, physics/timer scaling in `libs/sim`, broadcast cadence perceived by clients |
+| `core::EngineState` / `sim` world fields | `docs/data/server-state.md`, `libs/net` (`format_state_line`), `libs/save` (`StateStore` schema/migrations), `src/api` C structs, Unity snapshot parser |
+| `core::Command` / `sim` commands | `libs/net` (`parse_client_line`), `apps/server` (`dispatch_line`), `apps/cli` REPL, `src/api` command submission |
+| `libs/net` protocol format | `apps/server` dispatch/broadcast and Unity network client |
+| `libs/save` `StateStore` schema | `PgStateStore` SQL schema, `libs/save/tests/` migration fixtures, startup recovery in `apps/server` |

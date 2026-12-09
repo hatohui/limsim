@@ -1,0 +1,46 @@
+# Module: `net::protocol`
+
+## Owned Files and Types
+
+- `src/libs/net/include/hatogin/net/protocol.hpp`
+- `src/libs/net/src/protocol.cpp`
+- Types/Functions: `message_kind`, `ClientMessage`, `parse_client_line()`, `format_state_line()`, `format_pong_line()`, `format_ok_line()`, `format_error_line()`
+
+## Dependencies
+
+- `core::Command`, `core::EngineState`
+
+## Technical Behavior
+
+### Inbound Parsing (`parse_client_line`)
+Accepts newline-delimited NDJSON objects (primary client format) and plain-text CLI verbs (manual terminal debugging):
+
+| NDJSON Wire Line | Plain-Text Fallback | Parsed `message_kind` | Mapped `core::Command` |
+|---|---|---|---|
+| `{"type":"ping"}` | `PING` | `ping` | — |
+| `{"type":"get_state"}` | `GET` | `get_state` | — |
+| `{"type":"save"}` | `SAVE` | `save_now` | — |
+| `{"type":"pause"}` | `PAUSE` | `command` | `SetPausedCommand{.paused = true}` |
+| `{"type":"resume"}` | `RESUME` | `command` | `SetPausedCommand{.paused = false}` |
+| `{"type":"reset"}` | `RESET` | `command` | `ResetCommand{}` |
+| `{"type":"accel","value":<num>}` | `ACCEL <num>` | `command` | `SetAccelerationCommand{.value = <num>}` |
+| Malformed / unknown | Malformed / unknown | `invalid` | — |
+
+### Outbound Formatting (NDJSON)
+- `format_state_line(state)`: `{"type":"state","tick":<u64>,"sim_time_ms":<u64>,"position":<f4>,"velocity":<f4>,"acceleration":<f4>,"paused":<bool>}\n`
+- `format_pong_line()`: `{"type":"pong"}\n`
+- `format_ok_line(event)`: `{"type":"ok","event":"<event>"}\n`
+- `format_error_line(code)`: `{"type":"error","code":"<code>"}\n`
+
+## What It Affects
+
+| Change | Affects |
+|---|---|
+| Adding/changing an inbound message type | `apps/server::ServerApp::dispatch_line()`, `libs/net/tests/protocol_test.cpp`, and Unity command sender (`tools/unity/HatoginClient.cs`) |
+| Adding/changing `state` JSON fields | Unity `StateMessage` struct and [docs/data/server-state.md](../../data/server-state.md) |
+
+## Invariants
+
+- All wire parsing and formatting live in `libs/net`, never inside `apps/server`.
+- Uses `std::locale::classic()` for locale-independent decimal formatting.
+- Protocol functions are pure and side-effect free.

@@ -11,20 +11,24 @@ Read this before changing code. It applies to humans and AI coding agents.
 ## Library dependencies (one-way only)
 
 ```
-core  <-  sim  <-  save
-              <-  net
-api   ->  core, sim, save
+core   <-  sim  <-  save
+                <-  net
+api    ->  core, sim, save
+server ->  core, sim, save, net
 ```
 
 - `core` must never include anything from `sim`, `save` or `net`.
 - `sim` must never include `save` or `net`.
-- Engines only see `src/api/include/hatogin/hatogin.h`. No C++ types cross that boundary.
+- `save` and `net` must never include each other.
+- `apps/` (`cli`, `server`) are thin composition roots only. Put reusable networking/protocol code in `libs/net` and persistence/serialization code in `libs/save`, never inside `apps/`.
+- Engines using the native library only see `src/api/include/hatogin/hatogin.h`. No C++ types cross that boundary.
 
 ## Conventions
 
 - C++23, CMake 3.25+.
-- Public headers live in `src/libs/<lib>/include/hatogin/<lib>/`; include them as `<hatogin/<lib>/...>`.
-- Private code lives in `src/libs/<lib>/src/`.
+- Split code into small, single-responsibility files.
+- Public headers live in `include/hatogin/<target>/` (e.g. `src/libs/<lib>/include/hatogin/<lib>/`, `src/apps/server/include/hatogin/server/`) and are included as `<hatogin/<target>/...>`.
+- Implementation files live in `src/` next to `include/`, and headers are listed in `CMakeLists.txt` alongside sources.
 - Unit tests sit next to each library in `tests/`; cross-library tests go in `src/tests/`.
 - Game data belongs in `content/data/`, not in code.
 
@@ -47,13 +51,14 @@ api   ->  core, sim, save
 | `context7` | Read current documentation of C++, CMake and libraries before relying on an API. | Node; `CONTEXT7_API_KEY` optional |
 | `filesystem` | Read, write and search files of the worktree. | Node |
 | `jetbrains` | Use CLion: inspections, run configurations, symbols and refactors. | CLion running with its MCP server enabled (port 64342) |
+| `trello` | Read and update project tasks on https://trello.com/b/tBav0umF/limsim. | Trello plugin signed in |
 
 When a server is not connected, say so, then continue with the shell.
 
 ## Linting
 
 - Formatting follows `.clang-format`; CLion applies it on Reformat Code. CI fails on any unformatted file.
-- `.clang-tidy` enables bugprone, cert, core guidelines, modernize, performance and readability checks as errors. Names are `lower_case` (members of classes end in `_`), template parameters `CamelCase`, macros `UPPER_CASE`.
+- `.clang-tidy` enables bugprone, cert, core guidelines, modernize, performance and readability checks as errors. Classes/structs and template parameters are `CamelCase`; namespaces, enums, functions, variables and members are `lower_case` (private members end in `_`); macros are `UPPER_CASE`.
 - Each `tests/` folder has a `.clang-tidy` that relaxes the checks doctest's macros trip.
 - Run locally: `clang-format -i <files>` and `run-clang-tidy -p build/<preset>`. Use clang-tidy 19 or newer: older versions cannot parse `std::expected` from libstdc++.
 
@@ -64,7 +69,9 @@ CI analyzes every pull request and `main` with SonarQube Cloud, using coverage f
 ## Hard rules
 
 - **Read first.** Read the current state of the files before changing anything; they may have changed since you last saw them.
-- **Keep docs current.** When a change makes a document outdated, update the document in the same change.
+- **Keep docs current.** `docs/` is an index database starting at `docs/README.md` (folders first, contents last in every `README.md`); follow `docs/workflows/add-docs-entry.md` and update affected docs/indexes in the same change.
+- **Follow coding patterns and workflows.** Consult `docs/patterns/` before implementing and `docs/workflows/` for standard procedures.
+- **Keep server state documented.** Whenever a tracked server state field is added, changed, or removed, update `docs/data/server-state.md` in the same change using `- <field> : <meaning>` and place it under Streaming / Snapshot or Query-Once / On-Demand.
 - **No guessing.** Ask the owner when a requirement is unknown.
 - **No silent changes.** State any design choice the owner did not give, in your reply or PR.
 - **No leftovers.** Replace old code instead of commenting it out. Git history explains changes.

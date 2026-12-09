@@ -1,29 +1,21 @@
 # Architecture overview
 
-The game core, hatogin, is a set of C++ libraries under `src/libs/`, wrapped by a C API in `src/api/`.
+The game core, hatogin, is a set of C++ libraries under `src/libs/`, wrapped by a C API in `src/api/` and composed by executables in `src/apps/`.
 
-| Library | Role | Depends on |
+| Target | Role | Depends on |
 |---|---|---|
-| core | Seeded RNG, typed IDs, event bus, ticks, logging, result types | none |
-| sim | Game rules: lab, samples, chemistry, business, missions | core |
-| save | Versioned serialization | core, sim |
-| net | Optional co-op command sync | core, sim |
-| api | `extern "C"` surface for engines | core, sim, save |
+| `libs/core` | Simulation loop (`Engine`), fixed-timestep clock, state, commands | none |
+| `libs/sim` | Game rules: lab, samples, chemistry, business, missions | core |
+| `libs/save` | Persistence (`StateStore`, `PersistenceWorker`, PostgreSQL store) and versioned serialization | core, sim |
+| `libs/net` | Cross-platform TCP sockets/listener and client wire protocol | core, sim |
+| `api` | `extern "C"` surface for native engine integration | core, sim, save |
+| `apps/server` | Thin composition root wiring `core`, `net`, and `save` for external clients (e.g. Unity) | core, sim, save, net |
+| `apps/cli` | Local development harness | core |
 
-The engine owns presentation and platform services. It sends commands through the API and reads state back.
+## In-memory vs. persistence
 
-## core
+The live simulation runs strictly in memory inside `libs/core`. `libs/save::PersistenceWorker` runs on a background thread, flushing dirty snapshots to `StateStore` (e.g. `PgStateStore` backed by Docker PostgreSQL) periodically, on explicit `SAVE`, and on shutdown, and loading the latest snapshot on startup.
 
-Each header in `src/libs/core/include/hatogin/core/` holds one concern:
+## Engine boundary (Unity)
 
-| Header | Provides |
-|---|---|
-| `rng.h` | `rng`: seeded, portable xoshiro256** with `below`, `between`, `unit` and saveable state |
-| `id.h` | `id<Tag>`: strongly typed ids (0 is "no id"), and `id_generator` |
-| `event_bus.h` | `event_bus<Events...>`: queued, ordered delivery of typed events |
-| `tick.h` | `tick`: a point in simulation time |
-| `fixed_step.h` | `fixed_step`: turns elapsed real time into whole simulation steps |
-| `log.h` | `logger` with a host-provided sink, and `default_logger()` |
-| `result.h` | `result<T>` (`std::expected`), `error`, `errc` and `fail()` |
-
-Why these are built this way: [0002-deterministic-core](../decisions/0002-deterministic-core.md).
+All simulation state and rules live in C++ (`libs/core` and `libs/sim`). Unity is purely a visual, audio, and input client: it sends player commands to the C++ core (via `api` or `apps/server`) and renders the returned state, without duplicating simulation logic in C#.
