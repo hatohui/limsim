@@ -52,9 +52,10 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Install Ninja and the LLVM tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ninja-build clang-format clang-19 clang-tidy-19
+        uses: awalsh128/cache-apt-pkgs-action@v1
+        with:
+          packages: ninja-build clang-format clang-19 clang-tidy-19
+          version: 1.0
 
       - name: Check formatting
         run: git ls-files 'src/*.h' 'src/*.hpp' 'src/*.cpp' | xargs --no-run-if-empty clang-format --dry-run --Werror
@@ -78,19 +79,22 @@ jobs:
           - label: Linux Clang
             os: ubuntu-24.04
             preset: linux-clang-release
-            packages: clang-19
+            packages: ninja-build clang-19
             cmake_args: -DCMAKE_C_COMPILER=clang-19 -DCMAKE_CXX_COMPILER=clang++-19
           - label: Linux GCC
             os: ubuntu-24.04
             preset: linux-gcc-debug
-            packages: ""
+            packages: ninja-build
             cmake_args: ""
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
       - name: Install Ninja and the compiler
-        run: sudo apt-get update && sudo apt-get install -y ninja-build ${{ matrix.packages }}
+        uses: awalsh128/cache-apt-pkgs-action@v1
+        with:
+          packages: ${{ matrix.packages }}
+          version: 1.0
 
       - name: Configure
         run: cmake --preset ${{ matrix.preset }} -DHATOGIN_BUILD_TESTS=OFF ${{ matrix.cmake_args }}
@@ -136,7 +140,10 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Install Ninja and gcovr
-        run: sudo apt-get update && sudo apt-get install -y ninja-build gcovr
+        uses: awalsh128/cache-apt-pkgs-action@v1
+        with:
+          packages: ninja-build gcovr
+          version: 1.0
 
       - name: Build and run tests
         run: cmake --workflow --preset linux-gcc-coverage
