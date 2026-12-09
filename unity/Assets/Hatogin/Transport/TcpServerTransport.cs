@@ -7,8 +7,8 @@ using Hatogin.Protocol;
 
 namespace Hatogin.Transport {
     /// <summary>
-    /// Pure C# TCP client for apps/server. Manages background connection, auto-reconnect,
-    /// and a thread-safe mailbox for the latest authoritative ServerStateSnapshot.
+    /// Manages background connection, auto-reconnect,
+    /// and a thread-safe mailbox for the latest authoritative server state.
     /// </summary>
     public sealed class TcpServerTransport : IServerSession, IDisposable {
         private readonly string host_;
