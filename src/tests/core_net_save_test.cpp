@@ -37,7 +37,8 @@ TEST_CASE("net command drives core engine and persists through save worker") {
     hatogin::save::PersistenceWorker worker(engine, store, std::chrono::milliseconds{20});
     worker.start();
 
-    const auto msg = hatogin::net::parse_client_line(R"({"type":"accel","value":3.0})");
+    const auto msg = hatogin::net::parse_client_line(
+        R"({"type":"cmd","target":"player","action":"move","payload":"1,0"})");
     REQUIRE(msg.kind == hatogin::net::message_kind::command);
 
     engine.enqueue(msg.command);
@@ -52,7 +53,7 @@ TEST_CASE("net command drives core engine and persists through save worker") {
     REQUIRE(persisted.has_value());
     CHECK(persisted->tick == 60);
     CHECK(persisted->sim_time_ms == 1000);
-    CHECK(persisted->acceleration == doctest::Approx(3.0));
+    CHECK(!persisted->paused);
 
     const auto wire = hatogin::net::format_state_line(*persisted);
     CHECK(wire.find("\"tick\":60") != std::string::npos);

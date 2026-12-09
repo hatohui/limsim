@@ -1,0 +1,22 @@
+{
+    "name": "Hatogin.Editor",
+    "rootNamespace": "Hatogin.Editor",
+    "references": [
+        "Hatogin.Protocol",
+        "Hatogin.Runtime",
+        "Game.Core",
+        "Game.Features.DevMode",
+        "Game.App"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

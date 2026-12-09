@@ -9,9 +9,6 @@ using tick_t = std::uint64_t;
 struct EngineState {
     tick_t tick = 0;
     std::uint64_t sim_time_ms = 0;
-    double position = 0.0;
-    double velocity = 0.0;
-    double acceleration = 0.0;
     bool paused = false;
 };
 

@@ -3,6 +3,8 @@ add_library(core STATIC
   include/hatogin/core/command.hpp
   include/hatogin/core/duration.hpp
   include/hatogin/core/engine.hpp
+  include/hatogin/core/rng.hpp
+  include/hatogin/core/sim_module.hpp
   include/hatogin/core/state.hpp
   src/engine.cpp
 )

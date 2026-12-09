@@ -1,12 +1,9 @@
 #pragma once
 
+#include <string>
 #include <variant>
 
 namespace hatogin::core {
-
-struct SetAccelerationCommand {
-    double value = 0.0;
-};
 
 struct SetPausedCommand {
     bool paused = false;
@@ -14,6 +11,12 @@ struct SetPausedCommand {
 
 struct ResetCommand {};
 
-using Command = std::variant<SetAccelerationCommand, SetPausedCommand, ResetCommand>;
+struct ModuleCommand {
+    std::string target;
+    std::string action;
+    std::string payload;
+};
+
+using Command = std::variant<SetPausedCommand, ResetCommand, ModuleCommand>;
 
 } // namespace hatogin::core

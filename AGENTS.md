@@ -22,6 +22,7 @@ server ->  core, sim, save, net
 - `save` and `net` must never include each other.
 - `apps/` (`cli`, `server`) are thin composition roots only. Put reusable networking/protocol code in `libs/net` and persistence/serialization code in `libs/save`, never inside `apps/`.
 - Engines using the native library only see `src/api/include/hatogin/hatogin.h`. No C++ types cross that boundary.
+- Unity mirrors this one-way boundary model with `.asmdef` assemblies under `unity/Assets/Hatogin/` (integration layer: `Protocol`, `Transport`, `Runtime`, `Editor`) and `unity/Assets/Game/` (presentation layer: `Core`, `Input`, isolated `Features/*`, `App`); follow `docs/guides/unity-conventions.md`.
 
 ## Conventions
 

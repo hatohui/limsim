@@ -1,0 +1,16 @@
+{
+    "name": "Hatogin.Transport",
+    "rootNamespace": "Hatogin.Transport",
+    "references": [
+        "Hatogin.Protocol"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

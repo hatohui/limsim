@@ -59,7 +59,7 @@ TEST_CASE("persistence worker detects engine revisions automatically and saves o
     // Second start is a no-op.
     worker.start();
 
-    engine.enqueue(hatogin::core::SetAccelerationCommand{.value = 4.0});
+    engine.enqueue(hatogin::core::SetPausedCommand{.paused = false});
     engine.step_once();
 
     std::this_thread::sleep_for(std::chrono::milliseconds{60});
@@ -69,7 +69,7 @@ TEST_CASE("persistence worker detects engine revisions automatically and saves o
     REQUIRE(loaded.has_value());
     CHECK(loaded->tick == 1);
     CHECK(loaded->sim_time_ms == 17);
-    CHECK(loaded->acceleration == doctest::Approx(4.0));
+    CHECK(!loaded->paused);
 
     engine.step_once();
     worker.stop();

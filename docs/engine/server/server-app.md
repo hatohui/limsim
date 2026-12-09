@@ -16,7 +16,7 @@
 ## Technical Behavior
 
 ### Composition (`main.cpp`)
-Wires `net::SocketGuard`, `save::PgStateStore` (loads latest snapshot into `core::Engine::load_state()`), `save::PersistenceWorker`, `core::Engine` (on its own thread), and `ServerApp` on the configured TCP port (`HATOGIN_PORT`, default `7777`).
+Wires `net::SocketGuard`, `save::PgStateStore` (loads latest snapshot into `core::Engine::load_state()`), `save::PersistenceWorker`, `core::Engine` (on its own thread), and `ServerApp` on the configured TCP port (`HATOGIN_PORT`, default `7777`). Set `HATOGIN_VERBOSE=1` or `HATOGIN_LOG_LEVEL=debug` to log every outbound state broadcast in addition to startup, session connect/disconnect, inbound commands, and periodic broadcast summaries.
 
 ### Multi-Client Sessions (`ServerApp::run` / `handle_client`)
 1. `run()` listens on `port_`, prunes finished sessions, and spawns a dedicated `ClientSession` thread per accepted `TcpSocket`—allowing multiple concurrent clients (e.g., Unity + CLI inspector).

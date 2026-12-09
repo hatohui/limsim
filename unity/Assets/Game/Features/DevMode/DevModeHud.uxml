@@ -1,0 +1,97 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="DevModeHud.uss" />
+    <ui:VisualElement name="dev-hud-root" class="dev-hud-root dev-hud-root--hidden" picking-mode="Ignore">
+        <ui:VisualElement name="dev-hud-panel" class="dev-hud-panel" picking-mode="Ignore">
+            <ui:VisualElement class="dev-hud-header" picking-mode="Ignore">
+                <ui:Label name="dev-hud-title" text="DEV MODE" class="dev-hud-title" picking-mode="Ignore" />
+                <ui:VisualElement name="connection-status-badge" class="dev-hud-status-badge dev-hud-status--disconnected" picking-mode="Ignore">
+                    <ui:VisualElement name="connection-status-dot" class="dev-hud-status-dot" picking-mode="Ignore" />
+                    <ui:Label name="connection-status-label" text="DISCONNECTED" class="dev-hud-status-label" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="dev-hud-divider" picking-mode="Ignore" />
+
+            <ui:VisualElement class="dev-hud-row" picking-mode="Ignore">
+                <ui:Label text="TICK" class="dev-hud-label" picking-mode="Ignore" />
+                <ui:Label name="tick-value" text="--" class="dev-hud-value" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="dev-hud-row" picking-mode="Ignore">
+                <ui:Label text="SIM TIME" class="dev-hud-label" picking-mode="Ignore" />
+                <ui:Label name="sim-time-value" text="--" class="dev-hud-value" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="dev-hud-row" picking-mode="Ignore">
+                <ui:Label text="SIM TIME (MS)" class="dev-hud-label" picking-mode="Ignore" />
+                <ui:Label name="sim-time-ms-value" text="--" class="dev-hud-subvalue" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="dev-hud-row" picking-mode="Ignore">
+                <ui:Label text="CLOCK" class="dev-hud-label" picking-mode="Ignore" />
+                <ui:Label name="clock-state-value" text="--" class="dev-hud-subvalue" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="dev-hud-divider" picking-mode="Ignore" />
+
+            <ui:Label text="PERFORMANCE" class="dev-hud-section-title" picking-mode="Ignore" />
+            <ui:VisualElement class="dev-hud-row" picking-mode="Ignore">
+                <ui:Label text="FPS" class="dev-hud-label" picking-mode="Ignore" />
+                <ui:Label name="fps-value" text="--" class="dev-hud-subvalue" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="dev-hud-chart-legend" picking-mode="Ignore">
+                <ui:VisualElement class="dev-hud-legend-item" picking-mode="Ignore">
+                    <ui:VisualElement class="dev-hud-legend-dot dev-hud-legend-dot--cpu" picking-mode="Ignore" />
+                    <ui:Label name="cpu-time-value" text="CPU --" class="dev-hud-legend-label" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-hud-legend-item" picking-mode="Ignore">
+                    <ui:VisualElement class="dev-hud-legend-dot dev-hud-legend-dot--gpu" picking-mode="Ignore" />
+                    <ui:Label name="gpu-time-value" text="GPU --" class="dev-hud-legend-label" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="chart-scale-value" text="33ms" class="dev-hud-chart-scale" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="perf-chart-host" class="dev-hud-chart-host" picking-mode="Ignore" />
+
+            <ui:VisualElement class="dev-hud-row" picking-mode="Ignore">
+                <ui:Label text="CLIENT" class="dev-hud-label" picking-mode="Ignore" />
+                <ui:Label name="client-mem-value" text="--" class="dev-hud-subvalue" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="dev-hud-row" picking-mode="Ignore">
+                <ui:Label text="MANAGED" class="dev-hud-label" picking-mode="Ignore" />
+                <ui:Label name="managed-mem-value" text="--" class="dev-hud-subvalue" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="dev-hud-row" picking-mode="Ignore">
+                <ui:Label text="SERVER RSS" class="dev-hud-label" picking-mode="Ignore" />
+                <ui:Label name="server-mem-value" text="--" class="dev-hud-subvalue" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="dev-hud-chart-legend" picking-mode="Ignore">
+                <ui:VisualElement class="dev-hud-legend-item" picking-mode="Ignore">
+                    <ui:VisualElement class="dev-hud-legend-dot dev-hud-legend-dot--client" picking-mode="Ignore" />
+                    <ui:Label text="CLI" class="dev-hud-legend-label" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-hud-legend-item" picking-mode="Ignore">
+                    <ui:VisualElement class="dev-hud-legend-dot dev-hud-legend-dot--managed" picking-mode="Ignore" />
+                    <ui:Label text="MGD" class="dev-hud-legend-label" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dev-hud-legend-item" picking-mode="Ignore">
+                    <ui:VisualElement class="dev-hud-legend-dot dev-hud-legend-dot--server" picking-mode="Ignore" />
+                    <ui:Label text="SRV" class="dev-hud-legend-label" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="mem-chart-scale-value" text="64MB" class="dev-hud-chart-scale" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="mem-chart-host" class="dev-hud-chart-host dev-hud-chart-host--compact" picking-mode="Ignore" />
+
+            <ui:VisualElement class="dev-hud-divider" picking-mode="Ignore" />
+
+            <ui:Label text="INPUT LOG" class="dev-hud-section-title" picking-mode="Ignore" />
+            <ui:VisualElement name="input-log-list" class="dev-hud-log-list" picking-mode="Ignore" />
+
+            <ui:VisualElement class="dev-hud-footer" picking-mode="Ignore">
+                <ui:Label name="server-endpoint-value" text="127.0.0.1:7777" class="dev-hud-footer-text" picking-mode="Ignore" />
+                <ui:Label name="toggle-hint-value" text="F3 hide" class="dev-hud-footer-text" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
