@@ -4,226 +4,41 @@ permissions:
   contents: read
 
 concurrency:
-  group: limsim-cd-game-${{ github.ref }}
+  group: limsim-cd-game
   cancel-in-progress: false
 
 on:
   push:
-    tags:
-      - "v*"
+    branches:
+      - master
+    paths:
+      - "unity/**"
+      - "src/**"
+      - "content/**"
+      - "cmake/**"
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - ".github/workflows/cd.game.yml"
+      - ".github/workflows/reusable.package-game.yml"
   workflow_dispatch:
-
-env:
-  UNITY_DIR: unity
 
 jobs:
   package:
-    name: package (${{ matrix.label }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
-    strategy:
-      fail-fast: true
-      matrix:
-        include:
-          - label: Windows
-            os: windows-2025
-            cmake_preset: windows-msvc-release
-            unity_target: StandaloneWindows64
-            unity_output: Limsim.exe
-            archive_name: limsim-windows-x64.zip
-          - label: Linux
-            os: ubuntu-24.04
-            cmake_preset: linux-clang-release
-            unity_target: StandaloneLinux64
-            unity_output: Limsim.x86_64
-            archive_name: limsim-linux-x64.tar.gz
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          lfs: true
+    uses: ./.github/workflows/reusable.package-game.yml
+    secrets: inherit
 
-      - name: Validate release tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: bash
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          version="${TAG#v}"
-          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
-            echo "::error::Tag $TAG does not end in a semantic version, such as v0.1.0."
-            exit 1
-          fi
-
-      - name: Read Unity editor version
-        id: unity_version
-        shell: bash
-        run: |
-          version="$(sed -n 's/^m_EditorVersion:[[:space:]]*//p' "${UNITY_DIR}/ProjectSettings/ProjectVersion.txt" | tr -d '\r')"
-          if [[ -z "$version" ]]; then
-            echo "::error::Could not read m_EditorVersion from ${UNITY_DIR}/ProjectSettings/ProjectVersion.txt."
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Install Linux C++ toolchain
-        if: runner.os == 'Linux'
-        uses: awalsh128/cache-apt-pkgs-action@553a35bb8ebd9fcabcb1c9451aa4c98e1b4ca8a9 # v1
-        with:
-          packages: ninja-build clang-19
-          version: 1.0
-
-      - name: Set up MSVC environment
-        if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
-
-      - name: Build C++ server (Linux)
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          cmake --preset "${{ matrix.cmake_preset }}" \
-            -DHATOGIN_BUILD_TESTS=OFF \
-            -DCMAKE_C_COMPILER=clang-19 \
-            -DCMAKE_CXX_COMPILER=clang++-19
-          cmake --build --preset "${{ matrix.cmake_preset }}" --target server
-
-      - name: Build C++ server (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          cmake --preset "${{ matrix.cmake_preset }}" -DHATOGIN_BUILD_TESTS=OFF
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build --preset "${{ matrix.cmake_preset }}" --target server
-          exit $LASTEXITCODE
-
-      - name: Install Unity CLI (Linux)
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          curl -fsSL https://unity.com/install.sh | bash
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          echo "$HOME/.unity/bin" >> "$GITHUB_PATH"
-
-      - name: Install Unity CLI (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          irm https://unity.com/install.ps1 | iex
-          "$env:LOCALAPPDATA\Unity\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-
-      - name: Cache Unity Library
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.UNITY_DIR }}/Library
-          key: unity-lib-${{ runner.os }}-${{ steps.unity_version.outputs.version }}-${{ hashFiles('unity/Packages/packages-lock.json') }}
-          restore-keys: |
-            unity-lib-${{ runner.os }}-${{ steps.unity_version.outputs.version }}-
-
-      - name: Activate Unity license
-        shell: bash
-        env:
-          UNITY_LICENSE_SERIAL: ${{ secrets.UNITY_LICENSE_SERIAL }}
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-        run: |
-          set -euo pipefail
-          if [[ -n "$UNITY_LICENSE_SERIAL" ]]; then
-            unity license activate --non-interactive
-          elif [[ -n "$UNITY_LICENSE" ]]; then
-            umask 077
-            if [[ "$UNITY_LICENSE" == *"<License"* || "$UNITY_LICENSE" == *"<?xml"* ]]; then
-              printf '%s' "$UNITY_LICENSE" > "$RUNNER_TEMP/Unity_lic.ulf"
-            else
-              printf '%s' "$UNITY_LICENSE" | base64 --decode > "$RUNNER_TEMP/Unity_lic.ulf"
-            fi
-            unity license activate --non-interactive --file "$RUNNER_TEMP/Unity_lic.ulf"
-          else
-            echo "::error::Set UNITY_LICENSE (raw .ulf XML or base64) or UNITY_LICENSE_SERIAL in repository secrets."
-            exit 1
-          fi
-
-      - name: Build Unity player
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/player"
-          unity build "${UNITY_DIR}" \
-            --editor-version "${{ steps.unity_version.outputs.version }}" \
-            --target "${{ matrix.unity_target }}" \
-            --execute-method BuildScript.PerformBuild \
-            --allow-install \
-            --non-interactive \
-            -- -buildTarget "${{ matrix.unity_target }}" -buildOutput "$RUNNER_TEMP/player/${{ matrix.unity_output }}"
-
-      - name: Return Unity license and remove temp license file
-        if: always()
-        shell: bash
-        env:
-          UNITY_LICENSE_SERIAL: ${{ secrets.UNITY_LICENSE_SERIAL }}
-        run: |
-          rm -f "$RUNNER_TEMP/Unity_lic.ulf"
-          if [[ -n "$UNITY_LICENSE_SERIAL" ]]; then
-            unity license return --yes --non-interactive || true
-          fi
-
-      - name: Assemble playable bundle (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $stage = Join-Path $env:RUNNER_TEMP "bundle"
-          New-Item -ItemType Directory -Force -Path $stage, (Join-Path $stage "server"), "release-packages" | Out-Null
-          Copy-Item -Recurse -Force (Join-Path $env:RUNNER_TEMP "player\*") $stage
-          Copy-Item -Force "build/${{ matrix.cmake_preset }}/src/apps/server/server.exe" (Join-Path $stage "server/server.exe")
-          Copy-Item -Recurse -Force "content" (Join-Path $stage "content")
-          $launcher = @(
-            '@echo off',
-            'setlocal',
-            'set ROOT=%~dp0',
-            'start "" /B "%ROOT%server\server.exe"',
-            '"%ROOT%Limsim.exe"',
-            'taskkill /IM server.exe /F >nul 2>&1'
-          ) -join "`r`n"
-          Set-Content -Path (Join-Path $stage "play.bat") -Value $launcher -Encoding ascii
-          Compress-Archive -Path (Join-Path $stage "*") -DestinationPath "release-packages/${{ matrix.archive_name }}" -Force
-
-      - name: Assemble playable bundle (Linux)
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          set -euo pipefail
-          stage="$RUNNER_TEMP/bundle"
-          mkdir -p "$stage/server" release-packages
-          cp -r "$RUNNER_TEMP/player/." "$stage/"
-          cp "build/${{ matrix.cmake_preset }}/src/apps/server/server" "$stage/server/server"
-          chmod +x "$stage/server/server" "$stage/${{ matrix.unity_output }}"
-          cp -r content "$stage/content"
-          printf '%s\n' \
-            '#!/usr/bin/env bash' \
-            'set -euo pipefail' \
-            'ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"' \
-            '"$ROOT/server/server" &' \
-            'SERVER_PID=$!' \
-            'trap '\''kill "$SERVER_PID" 2>/dev/null || true'\'' EXIT' \
-            '"$ROOT/Limsim.x86_64"' \
-            > "$stage/play.sh"
-          chmod +x "$stage/play.sh"
-          tar -C "$stage" -czf "release-packages/${{ matrix.archive_name }}" .
-
-      - name: Upload packages
-        uses: actions/upload-artifact@v7
-        with:
-          name: limsim-game-${{ matrix.label }}
-          path: release-packages/*
-          if-no-files-found: error
-          retention-days: 7
-
-  release:
+  dev-release:
     needs: package
-    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
       - name: Download packages
         uses: actions/download-artifact@v8
         with:
@@ -235,20 +50,28 @@ jobs:
         working-directory: release-packages
         run: sha256sum * > SHA256SUMS.txt
 
-      - name: Publish GitHub release
+      - name: Publish rolling dev-latest release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          version="${TAG#v}"
-          flags=()
-          if [[ "$version" == *-* ]]; then
-            flags+=(--prerelease)
+          short_sha="${SHA:0:7}"
+          git tag -f dev-latest "$SHA"
+          git push -f origin refs/tags/dev-latest
+          notes="Rolling dev build from \`${short_sha}\`."
+          if gh release view dev-latest >/dev/null 2>&1; then
+            gh release upload dev-latest release-packages/* --clobber
+            gh release edit dev-latest \
+              --title "LIMSIM Dev (${short_sha})" \
+              --notes "$notes" \
+              --prerelease \
+              --latest=false
+          else
+            gh release create dev-latest release-packages/* \
+              --title "LIMSIM Dev (${short_sha})" \
+              --notes "$notes" \
+              --prerelease \
+              --latest=false
           fi
-          gh release create "$TAG" release-packages/* \
-            --title "LIMSIM $version" \
-            --generate-notes \
-            --verify-tag \
-            "${flags[@]}"
