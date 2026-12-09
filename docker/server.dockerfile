@@ -24,7 +24,6 @@ RUN useradd --system --uid 10001 --no-create-home hatogin
 
 WORKDIR /app
 COPY --from=builder /src/build/linux-clang-release/src/apps/server/server /app/server
-COPY content ./content
 
 USER hatogin
 EXPOSE 7777

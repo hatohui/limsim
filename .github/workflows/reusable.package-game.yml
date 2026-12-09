@@ -146,7 +146,6 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-packages
-          cp -r content stage/content
           printf '%s\r\n' \
             '@echo off' \
             'setlocal' \
@@ -163,7 +162,6 @@ jobs:
           set -euo pipefail
           mkdir -p release-packages
           chmod +x stage/server/server stage/Limsim.x86_64
-          cp -r content stage/content
           printf '%s\n' \
             '#!/usr/bin/env bash' \
             'set -euo pipefail' \

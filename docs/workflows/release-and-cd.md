@@ -10,7 +10,7 @@
 | `.github/workflows/cd.game.yml` | Push to `master` or manual dispatch | Rolling `dev` prerelease (`limsim-windows-x64.zip`, `limsim-linux-x64.tar.gz`, `SHA256SUMS.txt`) for dev testing |
 | `.github/workflows/cd.release.yml` | `v*` semver tag or manual dispatch on a tag | Official versioned GitHub Release (`LIMSIM <version>`) with changelog notes from the previous `v*` tag |
 | `.github/workflows/cd.web.yml` | Push to `master` touching `web/**` or manual dispatch | Deploys `web/dist` to Cloudflare Pages project `limsim` via `hatohui/publish-cloudflare-pages@v2` |
-| `.github/workflows/reusable.package-game.yml` | Called by `cd.game.yml` and `cd.release.yml` | Builds Windows x64 and Linux x64 playable bundles (Unity player + C++ `server` + `content/` + `play.bat`/`play.sh`) |
+| `.github/workflows/reusable.package-game.yml` | Called by `cd.game.yml` and `cd.release.yml` | Builds Windows x64 and Linux x64 playable bundles (Unity player + C++ `server` + `play.bat`/`play.sh`) |
 | `.github/workflows/cd.cleanup.yml` | PR closed, `cd-server` completed, or manual dispatch | Prunes closed PR artifacts, PR caches, closed PR branches, and old GHCR images (`keep-n-tagged: 5`, `delete-untagged: true`) |
 
 ## Required Repository Secrets and Variables
