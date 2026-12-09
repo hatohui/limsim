@@ -25,6 +25,7 @@ unity/
   Assets/Hatogin/           Server integration layer (Protocol, Transport, Runtime, Editor .asmdefs)
   Assets/Game/              Game presentation layer (Core, Input, isolated Features/*, App .asmdefs)
   Assets/Scenes/            Game scenes (Main.unity)
+web/                        Simulator download page deployed to Cloudflare Pages
 ```
 
 ## Quick Start
