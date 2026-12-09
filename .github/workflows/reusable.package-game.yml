@@ -48,7 +48,7 @@ jobs:
 
       - name: Install Linux C++ toolchain and Unity runtime libraries
         if: runner.os == 'Linux'
-        uses: awalsh128/cache-apt-pkgs-action@553a35bb8ebd9fcabcb1c9451aa4c98e1b4ca8a9 # v1
+        uses: awalsh128/cache-apt-pkgs-action@v1
         with:
           packages: >-
             ninja-build clang-19
@@ -64,7 +64,7 @@ jobs:
 
       - name: Set up MSVC environment
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
+        uses: ilammy/msvc-dev-cmd@v1
 
       - name: Build C++ server (Linux)
         if: runner.os == 'Linux'
@@ -86,7 +86,7 @@ jobs:
           exit $LASTEXITCODE
 
       - name: Install Unity CLI
-        uses: Unity-Technologies/setup-unity-cli@d1f387ec0513e419639382a2619125a664679086 # v1
+        uses: Unity-Technologies/setup-unity-cli@v1
 
       - name: Restore Unity download cache (Linux)
         if: runner.os == 'Linux'
