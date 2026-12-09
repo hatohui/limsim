@@ -7,7 +7,6 @@
 #include <hatogin/sim/sim_runtime.hpp>
 #include <hatogin/sim/world_state.hpp>
 
-#include <algorithm>
 #include <atomic>
 #include <csignal>
 #include <iostream>
@@ -35,12 +34,6 @@ void handle_signal(int /*signal*/) {
     }
 }
 
-[[nodiscard]] std::string sanitize_log_value(std::string value) {
-    std::ranges::replace(value, '\n', ' ');
-    std::ranges::replace(value, '\r', ' ');
-    return value;
-}
-
 } // namespace
 
 int main() {
@@ -59,9 +52,7 @@ int main() {
     hatogin::sim::WorldState world;
     std::string content_error;
     if (!world.catalog.load_directory(config.content_dir, content_error)) {
-        std::cerr << "[server] Failed to load content catalog: "
-                  << sanitize_log_value(content_error) << '\n'
-                  << std::flush;
+        std::cerr << "[server] Failed to load content catalog.\n" << std::flush;
         return 1;
     }
     hatogin::sim::register_game_modules(engine, world);
