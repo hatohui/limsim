@@ -2,6 +2,9 @@
 
 #include <doctest/doctest.h>
 
+#include <chrono>
+#include <thread>
+
 TEST_CASE("engine applies typed commands and advances tick and sim time") {
     hatogin::core::Engine engine;
     const auto initial_rev = engine.state_revision();
@@ -62,4 +65,32 @@ TEST_CASE("engine restores loaded state and derives sim time when omitted") {
     CHECK(snapshot.state.tick == 120);
     CHECK(snapshot.state.sim_time_ms == 2000);
     CHECK(snapshot.state.position == doctest::Approx(12.5));
+
+    const hatogin::core::EngineState explicit_time{
+        .tick = 120,
+        .sim_time_ms = 2500,
+        .position = 1.0,
+        .velocity = 0.0,
+        .acceleration = 0.0,
+        .paused = true,
+    };
+    engine.load_state(explicit_time);
+    CHECK(engine.get_state().sim_time_ms == 2500);
+}
+
+TEST_CASE("engine run loop advances ticks on fixed step until stopped") {
+    hatogin::core::Engine engine;
+    std::thread runner(&hatogin::core::Engine::run, &engine);
+
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds{500};
+    while (engine.get_state().tick < 3 && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(std::chrono::milliseconds{5});
+    }
+
+    engine.stop();
+    runner.join();
+
+    const auto state = engine.get_state();
+    CHECK(state.tick >= 3);
+    CHECK(state.sim_time_ms >= 50);
 }

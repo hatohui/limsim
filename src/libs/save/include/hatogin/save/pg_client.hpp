@@ -10,7 +10,7 @@ struct PgConfig {
     std::string host = "127.0.0.1";
     std::uint16_t port = 5432;
     std::string user = "limsim";
-    std::string password = "limsim";
+    std::string password;
     std::string database = "limsim";
 };
 

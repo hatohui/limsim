@@ -4,7 +4,7 @@
 #include <cerrno>
 #include <string>
 
-#if !defined(_WIN32)
+#ifndef _WIN32
 #  include <sys/time.h>
 #endif
 
@@ -16,7 +16,7 @@ void close_raw_socket(socket_handle handle) {
     if (handle == invalid_socket) {
         return;
     }
-#if defined(_WIN32)
+#ifdef _WIN32
     closesocket(handle);
 #else
     ::close(handle);
@@ -24,7 +24,7 @@ void close_raw_socket(socket_handle handle) {
 }
 
 bool is_timeout_error() {
-#if defined(_WIN32)
+#ifdef _WIN32
     return WSAGetLastError() == WSAETIMEDOUT;
 #else
     return errno == EAGAIN || errno == EWOULDBLOCK;
@@ -71,7 +71,12 @@ std::optional<TcpSocket> TcpSocket::connect(const std::string& host, std::uint16
         if (sock == invalid_socket) {
             continue;
         }
-        if (::connect(sock, rp->ai_addr, static_cast<int>(rp->ai_addrlen)) == 0) {
+#ifdef _WIN32
+        const int connected = ::connect(sock, rp->ai_addr, static_cast<int>(rp->ai_addrlen));
+#else
+        const int connected = ::connect(sock, rp->ai_addr, rp->ai_addrlen);
+#endif
+        if (connected == 0) {
             break;
         }
         close_raw_socket(sock);
@@ -89,9 +94,11 @@ bool TcpSocket::set_recv_timeout_ms(int timeout_ms) const {
     if (!is_open()) {
         return false;
     }
-#if defined(_WIN32)
+#ifdef _WIN32
     const auto tv = static_cast<DWORD>(timeout_ms);
-    return setsockopt(handle_, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&tv),
+    return setsockopt(handle_, SOL_SOCKET, SO_RCVTIMEO,
+                      reinterpret_cast<const char*>(
+                          &tv), // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
                       sizeof(tv)) == 0;
 #else
     timeval tv{};
@@ -107,7 +114,11 @@ bool TcpSocket::send_all(const char* data, std::size_t size) const {
     }
     std::size_t sent_total = 0;
     while (sent_total < size) {
+#ifdef _WIN32
         const auto chunk = static_cast<int>(size - sent_total);
+#else
+        const std::size_t chunk = size - sent_total;
+#endif
         const auto sent = ::send(handle_, data + sent_total, chunk, 0);
         if (sent <= 0) {
             return false;
@@ -127,7 +138,11 @@ bool TcpSocket::recv_exact(char* buffer, std::size_t size) const {
     }
     std::size_t received_total = 0;
     while (received_total < size) {
+#ifdef _WIN32
         const auto chunk = static_cast<int>(size - received_total);
+#else
+        const std::size_t chunk = size - received_total;
+#endif
         const auto got = ::recv(handle_, buffer + received_total, chunk, 0);
         if (got <= 0) {
             return false;
@@ -138,6 +153,10 @@ bool TcpSocket::recv_exact(char* buffer, std::size_t size) const {
 }
 
 read_status TcpSocket::read_line(std::string& out) {
+    if (!is_open()) {
+        return read_status::closed;
+    }
+
     while (true) {
         const auto newline_pos = read_buffer_.find('\n');
         if (newline_pos != std::string::npos) {
@@ -150,7 +169,11 @@ read_status TcpSocket::read_line(std::string& out) {
         }
 
         std::array<char, 512> chunk{};
+#ifdef _WIN32
         const auto got = ::recv(handle_, chunk.data(), static_cast<int>(chunk.size()), 0);
+#else
+        const auto got = ::recv(handle_, chunk.data(), chunk.size(), 0);
+#endif
         if (got == 0) {
             return read_status::closed;
         }

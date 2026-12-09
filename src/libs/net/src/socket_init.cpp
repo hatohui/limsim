@@ -3,7 +3,7 @@
 namespace hatogin::net {
 
 SocketGuard::SocketGuard() {
-#if defined(_WIN32)
+#ifdef _WIN32
     WSADATA data{};
     ok_ = (WSAStartup(MAKEWORD(2, 2), &data) == 0);
 #else
@@ -12,7 +12,7 @@ SocketGuard::SocketGuard() {
 }
 
 SocketGuard::~SocketGuard() {
-#if defined(_WIN32)
+#ifdef _WIN32
     if (ok_) {
         WSACleanup();
     }

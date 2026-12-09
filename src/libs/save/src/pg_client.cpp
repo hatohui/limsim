@@ -3,7 +3,7 @@
 #include <array>
 #include <cstddef>
 
-#if defined(_WIN32)
+#ifdef _WIN32
 #  ifndef WIN32_LEAN_AND_MEAN
 #    define WIN32_LEAN_AND_MEAN
 #  endif
@@ -19,7 +19,7 @@ namespace hatogin::save {
 
 namespace {
 
-#if defined(_WIN32)
+#ifdef _WIN32
 using native_socket = SOCKET;
 inline constexpr native_socket invalid_fd = INVALID_SOCKET;
 #else
@@ -31,7 +31,7 @@ void close_fd(native_socket fd) {
     if (fd == invalid_fd) {
         return;
     }
-#if defined(_WIN32)
+#ifdef _WIN32
     closesocket(fd);
 #else
     ::close(fd);
@@ -120,7 +120,12 @@ bool PgClient::connect(const PgConfig& config) {
         if (fd == invalid_fd) {
             continue;
         }
-        if (::connect(fd, rp->ai_addr, static_cast<int>(rp->ai_addrlen)) == 0) {
+#ifdef _WIN32
+        const int connected = ::connect(fd, rp->ai_addr, static_cast<int>(rp->ai_addrlen));
+#else
+        const int connected = ::connect(fd, rp->ai_addr, rp->ai_addrlen);
+#endif
+        if (connected == 0) {
             break;
         }
         close_fd(fd);
@@ -202,7 +207,7 @@ PgQueryResult PgClient::query(const std::string& sql) {
 void PgClient::close() {
     if (connected_) {
         const std::array<char, 5> terminate = {'X', 0, 0, 0, 4};
-        send_all(terminate.data(), terminate.size());
+        (void)send_all(terminate.data(), terminate.size());
         close_fd(static_cast<native_socket>(handle_));
         handle_ = 0;
         connected_ = false;
@@ -213,7 +218,11 @@ bool PgClient::send_all(const char* data, std::size_t size) const {
     const auto fd = static_cast<native_socket>(handle_);
     std::size_t sent_total = 0;
     while (sent_total < size) {
+#ifdef _WIN32
         const auto chunk = static_cast<int>(size - sent_total);
+#else
+        const std::size_t chunk = size - sent_total;
+#endif
         const auto sent = ::send(fd, data + sent_total, chunk, 0);
         if (sent <= 0) {
             return false;
@@ -227,7 +236,11 @@ bool PgClient::recv_exact(char* buffer, std::size_t size) const {
     const auto fd = static_cast<native_socket>(handle_);
     std::size_t received_total = 0;
     while (received_total < size) {
+#ifdef _WIN32
         const auto chunk = static_cast<int>(size - received_total);
+#else
+        const std::size_t chunk = size - received_total;
+#endif
         const auto got = ::recv(fd, buffer + received_total, chunk, 0);
         if (got <= 0) {
             return false;

@@ -6,8 +6,8 @@
 
 using namespace hatogin::net;
 
-TEST_CASE("protocol parses NDJSON commands") {
-    const auto accel = parse_client_line(R"({"type":"accel","value":3.5})");
+TEST_CASE("protocol parses NDJSON commands and edge cases") {
+    const auto accel = parse_client_line("  {\"type\" : \"accel\" , \"value\" : 3.5}  \r\n");
     CHECK(accel.kind == message_kind::command);
     REQUIRE(std::holds_alternative<hatogin::core::SetAccelerationCommand>(accel.command));
     CHECK(std::get<hatogin::core::SetAccelerationCommand>(accel.command).value ==
@@ -30,6 +30,15 @@ TEST_CASE("protocol parses NDJSON commands") {
     CHECK(parse_client_line(R"({"type":"save"})").kind == message_kind::save_now);
     CHECK(parse_client_line(R"({"type":"get_state"})").kind == message_kind::get_state);
     CHECK(parse_client_line(R"({"type":"ping"})").kind == message_kind::ping);
+
+    CHECK(parse_client_line("").kind == message_kind::invalid);
+    CHECK(parse_client_line("   \t\r\n").kind == message_kind::invalid);
+    CHECK(parse_client_line("{}").kind == message_kind::invalid);
+    CHECK(parse_client_line(R"({"type":123})").kind == message_kind::invalid);
+    CHECK(parse_client_line(R"({"type":"unclosed})").kind == message_kind::invalid);
+    CHECK(parse_client_line(R"({"note":"type","type":"ping"})").kind == message_kind::ping);
+    CHECK(parse_client_line(R"({"type":"accel"})").kind == message_kind::invalid);
+    CHECK(parse_client_line(R"({"type":"accel","value":})").kind == message_kind::invalid);
     CHECK(parse_client_line(R"({"type":"accel","value":"nope"})").kind == message_kind::invalid);
     CHECK(parse_client_line(R"({"type":"unknown"})").kind == message_kind::invalid);
     CHECK(parse_client_line("{broken").kind == message_kind::invalid);
@@ -52,10 +61,15 @@ TEST_CASE("protocol parses plain text CLI fallback commands") {
     REQUIRE(std::holds_alternative<hatogin::core::SetPausedCommand>(resume.command));
     CHECK(!std::get<hatogin::core::SetPausedCommand>(resume.command).paused);
 
+    const auto reset = parse_client_line("RESET");
+    CHECK(reset.kind == message_kind::command);
+    CHECK(std::holds_alternative<hatogin::core::ResetCommand>(reset.command));
+
     CHECK(parse_client_line("SAVE").kind == message_kind::save_now);
     CHECK(parse_client_line("GET").kind == message_kind::get_state);
     CHECK(parse_client_line("PING").kind == message_kind::ping);
     CHECK(parse_client_line("ACCEL nope").kind == message_kind::invalid);
+    CHECK(parse_client_line("ACCEL").kind == message_kind::invalid);
     CHECK(parse_client_line("UNKNOWN").kind == message_kind::invalid);
 }
 

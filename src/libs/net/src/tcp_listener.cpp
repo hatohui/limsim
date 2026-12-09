@@ -1,7 +1,7 @@
 #include <hatogin/net/tcp_listener.hpp>
 
-#if !defined(_WIN32)
-#  include <sys/select.h>
+#ifndef _WIN32
+#  include <poll.h>
 #endif
 
 namespace hatogin::net {
@@ -19,15 +19,24 @@ bool TcpListener::listen(std::uint16_t port) {
     }
 
     const int reuse = 1;
-    setsockopt(handle_, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&reuse),
-               sizeof(reuse));
+#ifdef _WIN32
+    (void)setsockopt(handle_, SOL_SOCKET, SO_REUSEADDR,
+                     reinterpret_cast<const char*>(
+                         &reuse), // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+                     sizeof(reuse));
+#else
+    (void)setsockopt(handle_, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
+#endif
 
     sockaddr_in addr{};
     addr.sin_family = AF_INET;
     addr.sin_addr.s_addr = htonl(INADDR_ANY);
     addr.sin_port = htons(port);
 
-    if (::bind(handle_, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) != 0) {
+    if (::bind(handle_,
+               reinterpret_cast<const sockaddr*>(
+                   &addr), // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+               sizeof(addr)) != 0) {
         close();
         return false;
     }
@@ -37,7 +46,26 @@ bool TcpListener::listen(std::uint16_t port) {
         return false;
     }
 
+    sockaddr_in bound{};
+#ifdef _WIN32
+    int bound_len = sizeof(bound);
+#else
+    socklen_t bound_len = sizeof(bound);
+#endif
+    if (::getsockname(handle_,
+                      reinterpret_cast<sockaddr*>(
+                          &bound), // NOLINT(cppcoreguidelines-pro-type-reinterpret-cast)
+                      &bound_len) == 0) {
+        port_ = ntohs(bound.sin_port);
+    } else {
+        port_ = port;
+    }
+
     return true;
+}
+
+std::uint16_t TcpListener::bound_port() const {
+    return port_;
 }
 
 std::optional<TcpSocket> TcpListener::accept_with_timeout_ms(int timeout_ms) const {
@@ -45,20 +73,17 @@ std::optional<TcpSocket> TcpListener::accept_with_timeout_ms(int timeout_ms) con
         return std::nullopt;
     }
 
-    fd_set read_set{};
-    FD_ZERO(&read_set);
-    FD_SET(handle_, &read_set);
-
-    timeval tv{};
-    tv.tv_sec = timeout_ms / 1000;
-    tv.tv_usec = (timeout_ms % 1000) * 1000;
-
-#if defined(_WIN32)
-    const int nfds = 0;
+#ifdef _WIN32
+    WSAPOLLFD pfd{};
+    pfd.fd = handle_;
+    pfd.events = POLLRDNORM;
+    const int ready = WSAPoll(&pfd, 1, timeout_ms);
 #else
-    const int nfds = handle_ + 1;
+    pollfd pfd{};
+    pfd.fd = handle_;
+    pfd.events = POLLIN;
+    const int ready = ::poll(&pfd, 1, timeout_ms);
 #endif
-    const int ready = ::select(nfds, &read_set, nullptr, nullptr, &tv);
     if (ready <= 0) {
         return std::nullopt;
     }
@@ -72,13 +97,14 @@ std::optional<TcpSocket> TcpListener::accept_with_timeout_ms(int timeout_ms) con
 
 void TcpListener::close() {
     if (handle_ != invalid_socket) {
-#if defined(_WIN32)
+#ifdef _WIN32
         closesocket(handle_);
 #else
         ::close(handle_);
 #endif
         handle_ = invalid_socket;
     }
+    port_ = 0;
 }
 
 } // namespace hatogin::net

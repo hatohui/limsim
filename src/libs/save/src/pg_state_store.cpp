@@ -48,17 +48,18 @@ bool PgStateStore::save(const core::EngineState& state) {
         return false;
     }
 
+    const char* paused_sql = state.paused ? "TRUE" : "FALSE";
     std::ostringstream sql;
-    sql << std::setprecision(15)
-        << "INSERT INTO engine_state (id, tick, sim_time_ms, position, velocity, acceleration, "
-           "paused, updated_at) "
-        << "VALUES (1, " << state.tick << ", " << state.sim_time_ms << ", " << state.position
-        << ", " << state.velocity << ", " << state.acceleration << ", "
-        << (state.paused ? "TRUE" : "FALSE") << ", NOW()) "
-        << "ON CONFLICT (id) DO UPDATE SET "
-        << "tick = EXCLUDED.tick, sim_time_ms = EXCLUDED.sim_time_ms, "
-        << "position = EXCLUDED.position, velocity = EXCLUDED.velocity, "
-        << "acceleration = EXCLUDED.acceleration, paused = EXCLUDED.paused, updated_at = NOW();";
+    sql << std::setprecision(15);
+    sql << "INSERT INTO engine_state "
+           "(id, tick, sim_time_ms, position, velocity, acceleration, paused, updated_at) ";
+    sql << "VALUES (1, " << state.tick << ", " << state.sim_time_ms << ", " << state.position
+        << ", " << state.velocity << ", " << state.acceleration << ", " << paused_sql
+        << ", NOW()) ";
+    sql << "ON CONFLICT (id) DO UPDATE SET ";
+    sql << "tick = EXCLUDED.tick, sim_time_ms = EXCLUDED.sim_time_ms, ";
+    sql << "position = EXCLUDED.position, velocity = EXCLUDED.velocity, ";
+    sql << "acceleration = EXCLUDED.acceleration, paused = EXCLUDED.paused, updated_at = NOW();";
 
     return client_.query(sql.str()).ok;
 }

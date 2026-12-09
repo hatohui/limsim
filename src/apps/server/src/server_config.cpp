@@ -53,7 +53,7 @@ ServerConfig load_server_config() {
                 .host = env_or("PGHOST", "127.0.0.1"),
                 .port = env_port("PGPORT", 5432),
                 .user = env_or("PGUSER", "limsim"),
-                .password = env_or("PGPASSWORD", "limsim"),
+                .password = env_or("PGPASSWORD", ""),
                 .database = env_or("PGDATABASE", "limsim"),
             },
         .port = env_port("HATOGIN_PORT", 7777),
