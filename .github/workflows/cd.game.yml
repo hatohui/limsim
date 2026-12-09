@@ -34,11 +34,6 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 1
-
       - name: Download packages
         uses: actions/download-artifact@v8
         with:
@@ -58,20 +53,13 @@ jobs:
         run: |
           set -euo pipefail
           short_sha="${SHA:0:7}"
-          git tag -f dev-latest "$SHA"
-          git push -f origin refs/tags/dev-latest
           notes="Rolling dev build from \`${short_sha}\`."
           if gh release view dev-latest >/dev/null 2>&1; then
-            gh release upload dev-latest release-packages/* --clobber
-            gh release edit dev-latest \
-              --title "LIMSIM Dev (${short_sha})" \
-              --notes "$notes" \
-              --prerelease \
-              --latest=false
-          else
-            gh release create dev-latest release-packages/* \
-              --title "LIMSIM Dev (${short_sha})" \
-              --notes "$notes" \
-              --prerelease \
-              --latest=false
+            gh release delete dev-latest --yes --cleanup-tag
           fi
+          gh release create dev-latest release-packages/* \
+            --target "$SHA" \
+            --title "LIMSIM Dev (${short_sha})" \
+            --notes "$notes" \
+            --prerelease \
+            --latest=false
