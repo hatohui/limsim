@@ -56,3 +56,17 @@ Fetched on connect, session start, or explicit request; not streamed every tick.
 - `unlocked_certs[]` : certifications the lab has unlocked
 - `logbook[]` : discovered substance and reaction records
 - `rng_seed` (`uint64`) : session seed (internal/dev inspection only)
+
+---
+
+## Memory Residency Policy
+
+See [ADR 0005](../decisions/0005-memory-residency-and-optional-persistence.md) for rationale.
+
+| Tier | RAM Residency | Persisted | Data |
+|---|---|---|---|
+| **Hot** | Always in RAM | Snapshot / `SAVE` | `tick`, `paused`, `rng_seed`, player state, active world objects, active NPCs/quests, active machines/samples, `money`, `inventory_slots[]` |
+| **Static** | Immutable after load | Shipped data | Parsed `content_catalog` structs, `world_bounds` |
+| **Warm** | Compact IDs/flags only | Yes | `unlocked_certs[]`, discovered substance/reaction IDs |
+| **Cold** | Loaded on demand | Append / query | Completed/expired quest history, test reports, economy ledger, full logbook text, inactive save slots |
+| **Ephemeral** | Tick/session only | Never | `EventBus`, `server_rss_kb`, derived caches |

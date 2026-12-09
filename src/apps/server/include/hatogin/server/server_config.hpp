@@ -10,7 +10,7 @@
 namespace hatogin::server {
 
 struct ServerConfig {
-    save::PgConfig pg{};
+    std::optional<save::PgConfig> pg;
     std::uint16_t port = 7777;
     std::string content_dir = "content/data";
     bool verbose_logs = false;

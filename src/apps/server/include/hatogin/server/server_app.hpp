@@ -18,7 +18,7 @@ namespace hatogin::server {
 
 class ServerApp {
   public:
-    ServerApp(core::Engine& engine, save::PersistenceWorker& persistence, std::uint16_t port,
+    ServerApp(core::Engine& engine, save::PersistenceWorker* persistence, std::uint16_t port,
               bool verbose_logs = false);
     ~ServerApp();
 
@@ -37,7 +37,7 @@ class ServerApp {
     };
 
     core::Engine& engine_;
-    save::PersistenceWorker& persistence_;
+    save::PersistenceWorker* persistence_ = nullptr;
     std::uint16_t port_;
     bool verbose_logs_ = false;
     std::atomic<bool> running_ = false;

@@ -28,7 +28,7 @@ constexpr std::uint64_t k_broadcast_log_stride = 20;
 
 } // namespace
 
-ServerApp::ServerApp(core::Engine& engine, save::PersistenceWorker& persistence, std::uint16_t port,
+ServerApp::ServerApp(core::Engine& engine, save::PersistenceWorker* persistence, std::uint16_t port,
                      bool verbose_logs)
     : engine_(engine), persistence_(persistence), port_(port), verbose_logs_(verbose_logs) {}
 
@@ -194,8 +194,12 @@ void ServerApp::dispatch_line(std::string_view line, net::TcpSocket& client,
         break;
     case net::message_kind::save_now:
         log_line(prefix + "Recv: " + std::string(line) + " -> save_now");
-        persistence_.request_flush();
-        (void)client.send_all(net::format_ok_line("saved"));
+        if (persistence_ != nullptr) {
+            persistence_->request_flush();
+            (void)client.send_all(net::format_ok_line("saved"));
+        } else {
+            (void)client.send_all(net::format_ok_line("in_memory"));
+        }
         break;
     case net::message_kind::command:
         log_line(prefix + "Recv: " + std::string(line) + " -> command");
