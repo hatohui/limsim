@@ -51,9 +51,7 @@ int main() {
     }
 
     const auto config = hatogin::server::load_server_config();
-    std::cout << "[server] Starting port=" << config.port
-              << " pg=" << sanitize_log_value(config.pg.host) << ':' << config.pg.port << '/'
-              << sanitize_log_value(config.pg.database)
+    std::cout << "[server] Starting port=" << config.port << " pg_port=" << config.pg.port
               << " verbose=" << (config.verbose_logs ? "true" : "false") << '\n'
               << std::flush;
 

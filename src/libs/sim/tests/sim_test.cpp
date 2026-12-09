@@ -63,9 +63,7 @@ TEST_CASE("content catalog registers, looks up, and loads directory entries") {
         std::filesystem::temp_directory_path() / "hatogin_sim_content_catalog_empty_test";
     std::filesystem::remove_all(empty_dir);
     std::filesystem::create_directories(empty_dir / "items");
-    {
-        std::ofstream out(empty_dir / "items" / "empty.json");
-    }
+    std::ofstream(empty_dir / "items" / "empty.json").close();
     CHECK(!catalog.load_directory(empty_dir, error));
     CHECK(!error.empty());
 

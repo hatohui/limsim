@@ -50,15 +50,12 @@ bool ContentCatalog::load_directory(const std::filesystem::path& root_dir, std::
             }
             const std::string id = entry.path().stem().string();
             std::ifstream input(entry.path());
-            if (!input.is_open()) {
-                error_out = "Failed to open content file: ";
-                error_out += entry.path().string();
-                return false;
+            std::string raw;
+            if (input.is_open()) {
+                raw.assign(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>());
             }
-            std::string raw((std::istreambuf_iterator<char>(input)),
-                            std::istreambuf_iterator<char>());
             if (raw.empty()) {
-                error_out = "Empty content file: ";
+                error_out = "Empty or unreadable content file: ";
                 error_out += entry.path().string();
                 return false;
             }

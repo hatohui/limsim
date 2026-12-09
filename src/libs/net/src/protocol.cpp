@@ -1,6 +1,7 @@
 #include <hatogin/net/protocol.hpp>
 
 #include <cctype>
+#include <format>
 #include <locale>
 #include <optional>
 #include <sstream>
@@ -154,13 +155,14 @@ ClientMessage parse_text_line(std::string_view line) {
         }
         std::string rest;
         std::getline(iss, rest);
+        std::string payload(trim_ascii(rest));
         return {
             .kind = message_kind::command,
             .command =
                 core::ModuleCommand{
                     .target = std::move(target),
                     .action = std::move(action),
-                    .payload = std::string(trim_ascii(rest)),
+                    .payload = std::move(payload),
                 },
         };
     }
@@ -182,12 +184,10 @@ ClientMessage parse_client_line(std::string_view line) {
 }
 
 std::string format_state_line(const core::EngineState& state, std::uint64_t server_rss_kb) {
-    std::ostringstream oss;
-    oss.imbue(std::locale::classic());
-    oss << R"({"type":"state","tick":)" << state.tick << R"(,"sim_time_ms":)" << state.sim_time_ms
-        << R"(,"paused":)" << (state.paused ? "true" : "false") << R"(,"server_rss_kb":)"
-        << server_rss_kb << "}\n";
-    return oss.str();
+    return std::format(
+        R"({{"type":"state","tick":{},"sim_time_ms":{},"paused":{},"server_rss_kb":{}}})"
+        "\n",
+        state.tick, state.sim_time_ms, state.paused ? "true" : "false", server_rss_kb);
 }
 
 std::string format_pong_line() {
