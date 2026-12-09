@@ -42,8 +42,8 @@ jobs:
           OPEN: ${{ steps.open.outputs.branches }}
         run: |
           set -euo pipefail
-          gh api --paginate "repos/$GH_REPO/actions/artifacts" \
-            --jq --arg def "$DEFAULT_BRANCH" '.artifacts[] | select(.workflow_run.head_branch != $def) | [.id, .name, .workflow_run.head_branch] | @tsv' |
+          gh api --paginate "repos/$GH_REPO/actions/artifacts" |
+          jq -r --arg def "$DEFAULT_BRANCH" '.artifacts[] | select(.workflow_run.head_branch != $def) | [.id, .name, .workflow_run.head_branch] | @tsv' |
           while IFS=$'\t' read -r id name branch; do
             [[ " $OPEN " == *" $branch "* ]] && continue
             echo "Deleting artifact $id ($name from $branch)"
