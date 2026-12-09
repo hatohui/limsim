@@ -13,10 +13,10 @@
 
 ## Required Repository Secrets
 
-Configure one Unity license secret in GitHub Settings → Secrets and variables → Actions before running `cd-game` or `cd-release`:
+Configure GameCI Unity activation secrets in GitHub Settings → Secrets and variables → Actions before running `ci-unity`, `cd-game`, or `cd-release`:
 
-- `UNITY_LICENSE`: Contents of the Unity `.xml` license file.
-- `UNITY_LICENSE_SERIAL`: Unity Pro/Plus/Enterprise serial key (returned automatically after each build).
+- Personal license: `UNITY_LICENSE` (contents of `Unity_lic.ulf` from `C:\ProgramData\Unity\Unity_lic.ulf`), `UNITY_EMAIL`, and `UNITY_PASSWORD`.
+- Pro/Enterprise license: `UNITY_SERIAL`, `UNITY_EMAIL`, and `UNITY_PASSWORD`.
 
 ## Cutting an Official Release
 

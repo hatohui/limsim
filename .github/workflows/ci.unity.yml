@@ -14,11 +14,6 @@ on:
       - master
   workflow_dispatch:
 
-env:
-  UNITY_DIR: unity
-  UNITY_FORMAT: github
-  UNITY_NON_INTERACTIVE: "1"
-
 jobs:
   changes:
     runs-on: ubuntu-24.04
@@ -45,148 +40,42 @@ jobs:
     name: compile (${{ matrix.label }})
     needs: changes
     if: needs.changes.outputs.relevant == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork != true)
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
           - label: Windows
-            os: windows-2025
             unity_target: StandaloneWindows64
-            unity_output: Limsim.exe
           - label: Linux
-            os: ubuntu-24.04
             unity_target: StandaloneLinux64
-            unity_output: Limsim.x86_64
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           lfs: true
 
-      - name: Read Unity editor version
-        id: unity_version
-        shell: bash
-        run: |
-          version="$(sed -n 's/^m_EditorVersion:[[:space:]]*//p' "${UNITY_DIR}/ProjectSettings/ProjectVersion.txt" | tr -d '\r')"
-          if [[ -z "$version" ]]; then
-            echo "::error::Could not read m_EditorVersion from ${UNITY_DIR}/ProjectSettings/ProjectVersion.txt."
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Install Unity runtime libraries
-        if: runner.os == 'Linux'
-        uses: awalsh128/cache-apt-pkgs-action@v1
-        with:
-          packages: >-
-            libgl1 libglu1-mesa libgtk-3-0t64 libnss3
-            libasound2t64 libgbm1 libdrm2 libxtst6
-            libxrandr2 libxcursor1 libxcomposite1 libxdamage1
-            libxfixes3 libxi6 libxrender1 libxext6
-            libsm6 libice6 libxkbcommon0 libpango-1.0-0
-            libpangocairo-1.0-0 libcairo2 libgdk-pixbuf-2.0-0 libatk1.0-0t64
-            libatk-bridge2.0-0t64 libcups2t64 libdbus-1-3 libnotify4
-            libsecret-1-0
-          version: 1.0
-
-      - name: Install Unity CLI
-        uses: Unity-Technologies/setup-unity-cli@v1
-
-      - name: Resolve Unity Editor path
-        id: editor_dir
-        shell: bash
-        run: |
-          base_dir="$(unity install-path --get --format json | jq -r '.data.path' | tr '\\' '/')"
-          editor_path="${base_dir}/${{ steps.unity_version.outputs.version }}"
-          echo "path=${editor_path}" >> "$GITHUB_OUTPUT"
-          if [[ "${{ runner.os }}" == "Windows" ]]; then
-            echo "bin=${editor_path}/Editor/Unity.exe" >> "$GITHUB_OUTPUT"
-          else
-            echo "bin=${editor_path}/Editor/Unity" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Restore Unity Editor cache
-        id: editor_cache
-        uses: actions/cache/restore@v6
-        with:
-          path: ${{ steps.editor_dir.outputs.path }}
-          key: unity-editor-${{ runner.os }}-${{ steps.unity_version.outputs.version }}
-
-      - name: Install Unity Editor
-        if: steps.editor_cache.outputs.cache-hit != 'true'
-        shell: bash
-        run: |
-          if [[ "${{ runner.os }}" == "Windows" ]]; then
-            unity install "${{ steps.unity_version.outputs.version }}" --yes --accept-eula --no-elevate
-          else
-            unity install "${{ steps.unity_version.outputs.version }}" --yes --accept-eula
-          fi
-
-      - name: Save Unity Editor cache
-        if: steps.editor_cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: ${{ steps.editor_dir.outputs.path }}
-          key: unity-editor-${{ runner.os }}-${{ steps.unity_version.outputs.version }}
-
-      - name: Compute Unity Library cache key
-        id: cache_key
-        shell: bash
-        working-directory: ${{ env.UNITY_DIR }}
-        run: echo "key=$(unity cache key --target "${{ matrix.unity_target }}" --format human)" >> "$GITHUB_OUTPUT"
-
       - name: Cache Unity Library
         uses: actions/cache@v6
         with:
-          path: ${{ env.UNITY_DIR }}/Library
-          key: unity-library-${{ runner.os }}-${{ steps.cache_key.outputs.key }}
+          path: unity/Library
+          key: Library-${{ matrix.unity_target }}-${{ hashFiles('unity/Assets/**', 'unity/Packages/**', 'unity/ProjectSettings/**') }}
           restore-keys: |
-            unity-library-${{ runner.os }}-
-
-      - name: Activate Unity license
-        shell: bash
-        env:
-          UNITY_LICENSE_SERIAL: ${{ secrets.UNITY_LICENSE_SERIAL }}
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          EDITOR_BIN: ${{ steps.editor_dir.outputs.bin }}
-        run: |
-          set -euo pipefail
-          if [[ -n "$UNITY_LICENSE_SERIAL" ]]; then
-            unity license activate
-          elif [[ -n "$UNITY_LICENSE" ]]; then
-            umask 077
-            printf '%s' "$UNITY_LICENSE" > "$RUNNER_TEMP/Unity_lic.xml"
-            "$EDITOR_BIN" -batchmode -nographics -manualLicenseFile "$RUNNER_TEMP/Unity_lic.xml" -quit -logfile -
-          else
-            echo "::error::Set UNITY_LICENSE or UNITY_LICENSE_SERIAL in repository secrets."
-            exit 1
-          fi
-
-      - name: Preflight Unity environment
-        shell: bash
-        working-directory: ${{ env.UNITY_DIR }}
-        run: unity doctor --ci
+            Library-${{ matrix.unity_target }}-
+            Library-
 
       - name: Compile ${{ matrix.label }} player
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/player"
-          unity build "${UNITY_DIR}" \
-            --editor-version "${{ steps.unity_version.outputs.version }}" \
-            --target "${{ matrix.unity_target }}" \
-            --execute-method BuildScript.PerformBuild \
-            --output "$RUNNER_TEMP/player/${{ matrix.unity_output }}"
-
-      - name: Return Unity license and remove temp license file
-        if: always()
-        shell: bash
+        uses: game-ci/unity-builder@v4
         env:
-          UNITY_LICENSE_SERIAL: ${{ secrets.UNITY_LICENSE_SERIAL }}
-        run: |
-          rm -f "$RUNNER_TEMP/Unity_lic.xml"
-          if [[ -n "$UNITY_LICENSE_SERIAL" ]]; then
-            unity license return --yes || true
-          fi
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          projectPath: unity
+          targetPlatform: ${{ matrix.unity_target }}
+          buildName: Limsim
+          buildsPath: build
+          versioning: None
+          containerRegistryImageVersion: 4
