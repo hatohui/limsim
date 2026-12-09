@@ -117,7 +117,12 @@ jobs:
       - name: Install Unity Editor
         if: steps.editor_cache.outputs.cache-hit != 'true'
         shell: bash
-        run: unity install "${{ steps.unity_version.outputs.version }}" --yes --accept-eula
+        run: |
+          if [[ "${{ runner.os }}" == "Windows" ]]; then
+            unity install "${{ steps.unity_version.outputs.version }}" --yes --accept-eula --no-elevate
+          else
+            unity install "${{ steps.unity_version.outputs.version }}" --yes --accept-eula
+          fi
 
       - name: Save Unity Editor cache
         if: steps.editor_cache.outputs.cache-hit != 'true'
@@ -152,21 +157,8 @@ jobs:
             unity license activate
           elif [[ -n "$UNITY_LICENSE" ]]; then
             umask 077
-            lic_raw="$RUNNER_TEMP/unity_lic_raw"
-            if [[ "$UNITY_LICENSE" == *"<"* ]]; then
-              printf '%s' "$UNITY_LICENSE" > "$lic_raw"
-            else
-              printf '%s' "$UNITY_LICENSE" | base64 --decode > "$lic_raw"
-            fi
-            if grep -q '<License ' "$lic_raw"; then
-              echo "Detected ULF license; activating with Unity CLI."
-              mv "$lic_raw" "$RUNNER_TEMP/Unity_lic.ulf"
-              unity license activate --file "$RUNNER_TEMP/Unity_lic.ulf"
-            else
-              echo "Detected XML entitlement license; activating with -manualLicenseFile."
-              mv "$lic_raw" "$RUNNER_TEMP/Unity_lic.xml"
-              "$EDITOR_BIN" -batchmode -nographics -manualLicenseFile "$RUNNER_TEMP/Unity_lic.xml" -quit -logfile -
-            fi
+            printf '%s' "$UNITY_LICENSE" > "$RUNNER_TEMP/Unity_lic.xml"
+            "$EDITOR_BIN" -batchmode -nographics -manualLicenseFile "$RUNNER_TEMP/Unity_lic.xml" -quit -logfile -
           else
             echo "::error::Set UNITY_LICENSE or UNITY_LICENSE_SERIAL in repository secrets."
             exit 1
@@ -194,7 +186,7 @@ jobs:
         env:
           UNITY_LICENSE_SERIAL: ${{ secrets.UNITY_LICENSE_SERIAL }}
         run: |
-          rm -f "$RUNNER_TEMP/unity_lic_raw" "$RUNNER_TEMP/Unity_lic.ulf" "$RUNNER_TEMP/Unity_lic.xml"
+          rm -f "$RUNNER_TEMP/Unity_lic.xml"
           if [[ -n "$UNITY_LICENSE_SERIAL" ]]; then
             unity license return --yes || true
           fi

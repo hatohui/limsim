@@ -15,7 +15,7 @@
 
 Configure one Unity license secret in GitHub Settings → Secrets and variables → Actions before running `cd-game` or `cd-release`:
 
-- `UNITY_LICENSE`: Contents of the offline `.xml` or `.ulf` license file (raw XML or base64-encoded).
+- `UNITY_LICENSE`: Contents of the Unity `.xml` license file.
 - `UNITY_LICENSE_SERIAL`: Unity Pro/Plus/Enterprise serial key (returned automatically after each build).
 
 ## Cutting an Official Release
