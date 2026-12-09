@@ -29,7 +29,7 @@ export function getArchiveName(platform: Platform): string {
 export function getDownloadUrl(channel: Channel, platform: Platform): string {
   const archive = ARCHIVES[platform]
   if (channel === 'dev') {
-    return `${REPO_RELEASES_BASE}/download/dev-latest/${archive}`
+    return `${REPO_RELEASES_BASE}/download/dev/${archive}`
   }
   return `${REPO_RELEASES_BASE}/latest/download/${archive}`
 }
