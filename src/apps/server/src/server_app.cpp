@@ -15,7 +15,7 @@ namespace hatogin::server {
 
 namespace {
 
-constexpr std::uint64_t kBroadcastLogStride = 20;
+constexpr std::uint64_t k_broadcast_log_stride = 20;
 
 [[nodiscard]] std::string format_state_summary(const core::EngineSnapshot& snapshot,
                                                std::uint64_t rss_kb) {
@@ -143,7 +143,7 @@ void ServerApp::handle_client(net::TcpSocket client, std::uint64_t session_id) {
                         break;
                     }
                     ++broadcast_count;
-                    if (verbose_logs_ || (broadcast_count % kBroadcastLogStride) == 0) {
+                    if (verbose_logs_ || (broadcast_count % k_broadcast_log_stride) == 0) {
                         log_line(prefix + "Broadcast #" + std::to_string(broadcast_count) + " " +
                                  format_state_summary(snapshot, rss_kb));
                     }

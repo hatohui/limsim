@@ -9,7 +9,7 @@ namespace {
 // Clears per-tick domain events at the end of every simulation step or reset.
 class EventFlushModule final : public core::ISimModule {
   public:
-    explicit EventFlushModule(EventBus& events) : events_(events) {}
+    explicit EventFlushModule(EventBus& events) : events_(&events) {}
 
     [[nodiscard]] std::string_view name() const override {
         return "event_flush";
@@ -18,15 +18,15 @@ class EventFlushModule final : public core::ISimModule {
     void on_command(const core::ModuleCommand& /*command*/, core::TickContext& /*ctx*/) override {}
 
     void on_tick(core::TickContext& /*ctx*/) override {
-        events_.clear();
+        events_->clear();
     }
 
     void on_reset() override {
-        events_.clear();
+        events_->clear();
     }
 
   private:
-    EventBus& events_;
+    EventBus* events_;
 };
 
 } // namespace

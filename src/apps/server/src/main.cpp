@@ -7,6 +7,7 @@
 #include <hatogin/sim/sim_runtime.hpp>
 #include <hatogin/sim/world_state.hpp>
 
+#include <algorithm>
 #include <atomic>
 #include <csignal>
 #include <iostream>
@@ -34,6 +35,12 @@ void handle_signal(int /*signal*/) {
     }
 }
 
+[[nodiscard]] std::string sanitize_log_value(std::string value) {
+    std::ranges::replace(value, '\n', ' ');
+    std::ranges::replace(value, '\r', ' ');
+    return value;
+}
+
 } // namespace
 
 int main() {
@@ -44,8 +51,9 @@ int main() {
     }
 
     const auto config = hatogin::server::load_server_config();
-    std::cout << "[server] Starting port=" << config.port << " pg=" << config.pg.host << ':'
-              << config.pg.port << '/' << config.pg.database
+    std::cout << "[server] Starting port=" << config.port
+              << " pg=" << sanitize_log_value(config.pg.host) << ':' << config.pg.port << '/'
+              << sanitize_log_value(config.pg.database)
               << " verbose=" << (config.verbose_logs ? "true" : "false") << '\n'
               << std::flush;
 
@@ -53,7 +61,8 @@ int main() {
     hatogin::sim::WorldState world;
     std::string content_error;
     if (!world.catalog.load_directory(config.content_dir, content_error)) {
-        std::cerr << "[server] Failed to load content catalog: " << content_error << '\n'
+        std::cerr << "[server] Failed to load content catalog: "
+                  << sanitize_log_value(content_error) << '\n'
                   << std::flush;
         return 1;
     }

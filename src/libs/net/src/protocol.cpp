@@ -5,6 +5,7 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <utility>
 
 namespace hatogin::net {
 
@@ -90,19 +91,19 @@ ClientMessage parse_json_line(std::string_view json) {
         };
     }
     if (*type == "cmd") {
-        const auto target = extract_json_string(json, "target");
-        const auto action = extract_json_string(json, "action");
+        auto target = extract_json_string(json, "target");
+        auto action = extract_json_string(json, "action");
         if (!target.has_value() || target->empty() || !action.has_value() || action->empty()) {
             return {};
         }
-        const auto payload = extract_json_string(json, "payload").value_or("");
+        auto payload = extract_json_string(json, "payload").value_or("");
         return {
             .kind = message_kind::command,
             .command =
                 core::ModuleCommand{
-                    .target = *target,
-                    .action = *action,
-                    .payload = payload,
+                    .target = std::move(*target),
+                    .action = std::move(*action),
+                    .payload = std::move(payload),
                 },
         };
     }

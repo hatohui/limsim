@@ -19,12 +19,12 @@ template <class... Ts> struct Overloaded : Ts... {
 
 Engine::Engine(std::uint64_t rng_seed) : rng_(rng_seed) {}
 
-void Engine::register_module(std::unique_ptr<ISimModule> module) {
-    if (module == nullptr) {
+void Engine::register_module(std::unique_ptr<ISimModule> sim_module) {
+    if (sim_module == nullptr) {
         return;
     }
     const std::scoped_lock lock(state_mutex_);
-    modules_.push_back(std::move(module));
+    modules_.push_back(std::move(sim_module));
 }
 
 void Engine::run() {
@@ -107,7 +107,7 @@ TickContext Engine::make_tick_context() {
         .tick = state_.tick,
         .sim_time_ms = state_.sim_time_ms,
         .dt_seconds = clock_.timestep_duration.count(),
-        .rng = rng_,
+        .rng = &rng_,
     };
 }
 
@@ -130,16 +130,16 @@ void Engine::apply_commands() {
                            state_ = EngineState{};
                            clock_.simulated_time = duration::zero();
                            rng_.reset();
-                           for (auto& module : modules_) {
-                               module->on_reset();
+                           for (auto& sim_module : modules_) {
+                               sim_module->on_reset();
                            }
                        },
                        [this](const ModuleCommand& module_cmd) {
                            auto ctx = make_tick_context();
-                           for (auto& module : modules_) {
+                           for (auto& sim_module : modules_) {
                                if (module_cmd.target.empty() ||
-                                   module->name() == module_cmd.target) {
-                                   module->on_command(module_cmd, ctx);
+                                   sim_module->name() == module_cmd.target) {
+                                   sim_module->on_command(module_cmd, ctx);
                                }
                            }
                        },
@@ -160,8 +160,8 @@ void Engine::update() {
     state_.sim_time_ms = compute_sim_time_ms(state_.tick);
 
     auto ctx = make_tick_context();
-    for (auto& module : modules_) {
-        module->on_tick(ctx);
+    for (auto& sim_module : modules_) {
+        sim_module->on_tick(ctx);
     }
 
     ++state_revision_;

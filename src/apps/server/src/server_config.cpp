@@ -72,14 +72,4 @@ ServerConfig load_server_config() {
     };
 }
 
-[[nodiscard]] bool env_verbose() {
-    if (const auto raw = read_env("HATOGIN_VERBOSE"); raw.has_value()) {
-        return *raw == "1" || *raw == "true" || *raw == "TRUE";
-    }
-    if (const auto level = read_env("HATOGIN_LOG_LEVEL"); level.has_value()) {
-        return *level == "debug" || *level == "DEBUG" || *level == "trace" || *level == "TRACE";
-    }
-    return false;
-}
-
 } // namespace hatogin::server

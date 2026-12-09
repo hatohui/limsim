@@ -19,7 +19,7 @@ class Engine {
   public:
     explicit Engine(std::uint64_t rng_seed = 0x5EED1234ULL);
 
-    void register_module(std::unique_ptr<ISimModule> module);
+    void register_module(std::unique_ptr<ISimModule> sim_module);
     void run();
     void stop();
     void step_once();

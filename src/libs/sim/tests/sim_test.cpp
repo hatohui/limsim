@@ -22,6 +22,7 @@ TEST_CASE("content catalog registers, looks up, and loads directory entries") {
 
     CHECK(catalog.total_count() == 1);
     CHECK(catalog.count("substances") == 1);
+    CHECK(catalog.find("substances", "missing") == nullptr);
     const auto* water = catalog.find("substances", "water");
     REQUIRE(water != nullptr);
     CHECK(water->raw_json == R"({"name":"Water"})");
@@ -29,7 +30,15 @@ TEST_CASE("content catalog registers, looks up, and loads directory entries") {
     const auto temp_dir =
         std::filesystem::temp_directory_path() / "hatogin_sim_content_catalog_test";
     std::filesystem::remove_all(temp_dir);
-    std::filesystem::create_directories(temp_dir / "quests");
+    std::filesystem::create_directories(temp_dir / "quests" / "nested");
+    {
+        std::ofstream out(temp_dir / "README.txt");
+        out << "ignored";
+    }
+    {
+        std::ofstream out(temp_dir / "quests" / "notes.txt");
+        out << "ignored";
+    }
     {
         std::ofstream out(temp_dir / "quests" / "safety_check.json");
         out << R"({"id":"safety_check"})";
@@ -37,6 +46,9 @@ TEST_CASE("content catalog registers, looks up, and loads directory entries") {
 
     std::string error;
     CHECK(catalog.load_directory(temp_dir / "does_not_exist", error));
+    CHECK(!catalog.load_directory(temp_dir / "README.txt", error));
+    CHECK(!error.empty());
+
     CHECK(catalog.load_directory(temp_dir, error));
     CHECK(error.empty());
     CHECK(catalog.count("quests") == 1);
@@ -46,6 +58,18 @@ TEST_CASE("content catalog registers, looks up, and loads directory entries") {
     CHECK(!catalog.load_directory(temp_dir, error));
     CHECK(!error.empty());
 
+    // Empty JSON file is rejected.
+    const auto empty_dir =
+        std::filesystem::temp_directory_path() / "hatogin_sim_content_catalog_empty_test";
+    std::filesystem::remove_all(empty_dir);
+    std::filesystem::create_directories(empty_dir / "items");
+    {
+        std::ofstream out(empty_dir / "items" / "empty.json");
+    }
+    CHECK(!catalog.load_directory(empty_dir, error));
+    CHECK(!error.empty());
+
+    std::filesystem::remove_all(empty_dir);
     std::filesystem::remove_all(temp_dir);
 }
 
@@ -55,6 +79,11 @@ TEST_CASE("sim runtime registers modules and flushes per-tick domain events") {
     hatogin::sim::register_game_modules(engine, world);
     CHECK(engine.module_count() >= 1);
 
+    engine.enqueue(hatogin::core::ModuleCommand{
+        .target = "event_flush",
+        .action = "noop",
+        .payload = "",
+    });
     world.events.emit({.source = "player", .type = "moved", .payload = "1,0,0"});
     CHECK(world.events.events().size() == 1);
 

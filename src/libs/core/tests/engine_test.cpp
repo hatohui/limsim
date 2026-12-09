@@ -25,6 +25,7 @@ class RecordingModule final : public hatogin::core::ISimModule {
     }
 
     void on_tick(hatogin::core::TickContext& ctx) override {
+        REQUIRE(ctx.rng != nullptr);
         log_.push_back(name_ + ":tick:" + std::to_string(ctx.tick));
     }
 
@@ -67,7 +68,20 @@ TEST_CASE("engine advances tick and sim time, pauses, resets, and routes module 
     CHECK(log[1] == "player:tick:1");
     CHECK(log[2] == "story:tick:1");
 
-    for (int i = 0; i < 59; ++i) {
+    log.clear();
+    engine.enqueue(hatogin::core::ModuleCommand{
+        .target = "",
+        .action = "broadcast",
+        .payload = "all",
+    });
+    engine.step_once();
+    REQUIRE(log.size() == 4);
+    CHECK(log[0] == "player:cmd:broadcast:all");
+    CHECK(log[1] == "story:cmd:broadcast:all");
+    CHECK(log[2] == "player:tick:2");
+    CHECK(log[3] == "story:tick:2");
+
+    for (int i = 0; i < 58; ++i) {
         engine.step_once();
     }
     state = engine.get_state();

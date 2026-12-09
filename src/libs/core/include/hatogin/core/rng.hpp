@@ -30,8 +30,8 @@ class SeededRng {
     }
 
     [[nodiscard]] double next_unit_double() noexcept {
-        constexpr double kInv53 = 1.0 / 9007199254740992.0; // 2^53
-        return static_cast<double>(next_u64() >> 11U) * kInv53;
+        constexpr double k_inv53 = 1.0 / 9007199254740992.0; // 2^53
+        return static_cast<double>(next_u64() >> 11U) * k_inv53;
     }
 
     [[nodiscard]] std::uint64_t next_bound(std::uint64_t bound) noexcept {

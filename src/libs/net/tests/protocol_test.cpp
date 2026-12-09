@@ -52,6 +52,8 @@ TEST_CASE("protocol parses NDJSON commands and edge cases") {
     CHECK(parse_client_line(R"({"type":"cmd","target":"player"})").kind == message_kind::invalid);
     CHECK(parse_client_line(R"({"type":"cmd","target":"","action":"move"})").kind ==
           message_kind::invalid);
+    CHECK(parse_client_line(R"({"type":"cmd","target":"player","action":""})").kind ==
+          message_kind::invalid);
     CHECK(parse_client_line(R"({"type":"unknown"})").kind == message_kind::invalid);
     CHECK(parse_client_line("{broken").kind == message_kind::invalid);
     CHECK(parse_client_line("{").kind == message_kind::invalid);
@@ -83,6 +85,10 @@ TEST_CASE("protocol parses plain text CLI fallback commands") {
     CHECK(parse_client_line("SAVE").kind == message_kind::save_now);
     CHECK(parse_client_line("GET").kind == message_kind::get_state);
     CHECK(parse_client_line("PING").kind == message_kind::ping);
+    const auto cmd_no_payload = parse_client_line("CMD player drop");
+    CHECK(cmd_no_payload.kind == message_kind::command);
+    REQUIRE(std::holds_alternative<hatogin::core::ModuleCommand>(cmd_no_payload.command));
+    CHECK(std::get<hatogin::core::ModuleCommand>(cmd_no_payload.command).payload.empty());
     CHECK(parse_client_line("CMD player").kind == message_kind::invalid);
     CHECK(parse_client_line("CMD").kind == message_kind::invalid);
     CHECK(parse_client_line("UNKNOWN").kind == message_kind::invalid);
