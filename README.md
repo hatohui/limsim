@@ -1,19 +1,27 @@
 # limsim
 
-Built on **hatogin**, a modular, engine-agnostic C++23 simulation core for a laboratory management simulator. The player runs a testing lab: takes customer samples, runs tests, investigates chemical properties, and delivers results, growing from commercial testing into experimental research.
+**hatogin** is a reusable, game-agnostic engine: a modular C++23 simulation core, a server, a wire protocol and a Unity client package. Anything spatial (positions, rooms, collision, carrying, inventory), networking, saving and the UI/input framework belongs to hatogin; a game only supplies its own rules, content and screens. A new game starts from `games/template/` (see [Quick start for a new game](#quick-start-for-a-new-game)).
+
+**LIMSIM** (`games/limsim/`) is the first game built on hatogin: a laboratory management simulator. The player runs a testing lab: takes customer samples, runs tests, investigates chemical properties, and delivers results, growing from commercial testing into experimental research.
 
 All simulation state and rules live in C++ (`apps/server` over TCP NDJSON, with an `extern "C"` boundary reserved in `src/api/`). Unity acts strictly as a presentation, audio, and input client.
+
+The engine/game split, `games/`, `libs/content`, `libs/world` and the Unity package `com.hatogin.client` are the decided target ([ADR 0005](docs/decisions/0005-engine-game-split-and-configurable-numbers.md)). The code has not moved yet; paths below marked *planned* do not exist until the groundwork phase lands.
 
 ## Layout
 
 ```text
 .github/                    CI/CD workflows and issue/PR templates
-content/data/               Data-driven game definitions (JSON loaded into ContentCatalog)
 docker/                     Server Dockerfile and PostgreSQL init schema
+games/                      Planned. One folder per game built on hatogin
+  limsim/                   LIMSIM: sim modules, config/game.json, content/ (JSON game definitions)
+  template/                 Quick-start sandbox game to copy for a new game
 docs/                       Source-of-truth index (architecture, engine, game, guides, ADRs)
 src/
   libs/core/                Game-agnostic simulation kernel (clock, SeededRng, ISimModule, commands)
-  libs/sim/                 Domain runtime (ContentCatalog, EventBus, WorldState) and game modules
+  libs/sim/                 Domain runtime (ContentCatalog, EventBus, WorldState) and game modules; becomes games/limsim/sim
+  libs/content/             Planned. Game-agnostic JSON loading, validation and id mapping (moved out of sim)
+  libs/world/               Planned. Entities, rooms, colliders, MovementModule, interaction, carry, containers
   libs/save/                Background PersistenceWorker and PostgreSQL StateStore
   libs/net/                 Cross-platform TCP transport and NDJSON wire protocol
   api/                      extern "C" native boundary
@@ -22,11 +30,23 @@ src/
   tests/                    Cross-library integration tests
 tools/taskfiles/            Taskfile definitions for server and Unity workflows
 unity/
-  Assets/Hatogin/           Server integration layer (Protocol, Transport, Runtime, Editor .asmdefs)
+  Packages/com.hatogin.client/  Planned local package: reusable engine client (replaces Assets/Hatogin/)
+  Assets/Hatogin/           Server integration layer (Protocol, Transport, Runtime, Editor .asmdefs); moves into the package
   Assets/Game/              Game presentation layer (Core, Input, isolated Features/*, App .asmdefs)
   Assets/Scenes/            Game scenes (Main.unity)
 web/                        Simulator download page deployed to Cloudflare Pages
 ```
+
+## Quick start for a new game
+
+Planned; follows the quick-start proof phase in [ADR 0005](docs/decisions/0005-engine-game-split-and-configurable-numbers.md).
+
+1. Copy `games/template/` to `games/<game>/`.
+2. Write rule modules and register them in the game's `GameDefinition`.
+3. Add content JSON under `games/<game>/content/` and overrides under `games/<game>/config/game.json`.
+4. Add the Unity package `com.hatogin.client` to a Unity project and list your features in the app's `IClientFeature` list.
+
+You get movement, collision, interaction, carrying, inventory, networking, saving and the Unity client without writing them.
 
 ## Quick Start
 

@@ -22,7 +22,7 @@ server ->  core, sim, save, net
 - `save` and `net` must never include each other.
 - `apps/` (`cli`, `server`) are thin composition roots only. Put reusable networking/protocol code in `libs/net` and persistence/serialization code in `libs/save`, never inside `apps/`.
 - Engines using the native library only see `src/api/include/hatogin/hatogin.h`. No C++ types cross that boundary.
-- Unity mirrors this one-way boundary model with `.asmdef` assemblies under `unity/Assets/Hatogin/` (integration layer: `Protocol`, `Transport`, `Runtime`, `Editor`) and `unity/Assets/Game/` (presentation layer: `Core`, `Input`, isolated `Features/*`, `App`); follow `docs/guides/unity-conventions.md`.
+- Unity mirrors this one-way boundary model with `.asmdef` assemblies under `unity/Assets/Hatogin/`, moving to the local package `unity/Packages/com.hatogin.client` (integration layer: `Protocol`, `Transport`, `Runtime`, `Editor`) and `unity/Assets/Game/` (presentation layer: `Core`, `Input`, isolated `Features/*`, `App`); follow `docs/guides/unity-conventions.md`.
 
 ## Conventions
 
@@ -31,11 +31,14 @@ server ->  core, sim, save, net
 - Public headers live in `include/hatogin/<target>/` (e.g. `src/libs/<lib>/include/hatogin/<lib>/`, `src/apps/server/include/hatogin/server/`) and are included as `<hatogin/<target>/...>`.
 - Implementation files live in `src/` next to `include/`, and headers are listed in `CMakeLists.txt` alongside sources.
 - Unit tests sit next to each library in `tests/`; cross-library tests go in `src/tests/`.
-- Game data belongs in `content/data/`, not in code.
+- Game data belongs in `games/<game>/content/` (LIMSIM: `games/limsim/content/`, planned; removed from `content/data/` in commit 02dcc68), not in code.
+- hatogin is a reusable, game-agnostic engine. Movement, collision, interaction, carrying and containers live in the engine (`libs/world`), never in a game. Game folders under `games/` hold only rules, content and config. See [ADR 0005](docs/decisions/0005-engine-game-split-and-configurable-numbers.md).
+- Simulation positions are whole millimetres (integers). No floats in game rules or anything that changes outcomes.
+- No hard-coded gameplay, timing or network numbers. Each has an `EngineConfig` default and is overridable in `games/<game>/config/game.json`.
 
 ## Workflow
 
-- Build and test in one command: `cmake --workflow --preset <os>-<compiler>-<debug|release>`, e.g. `windows-msvc-debug` or `linux-gcc-debug`. CI runs on Linux only, since the server target is Linux. It compiles with Clang 19 (Release) and GCC, and runs the tests once on the GCC build, which also produces coverage for SonarQube. Windows presets are for local work.
+- Build and test in one command: `cmake --workflow --preset <os>-<compiler>-<debug|release>`, e.g. `windows-msvc-debug` or `linux-gcc-debug`. CI currently runs on Linux only, since the server target is Linux (open: Trello ENGINE 1 asks for Windows CI, undecided). It compiles with Clang 19 (Release) and GCC, and runs the tests once on the GCC build, which also produces coverage for SonarQube. Windows presets are for local work.
 - Add a new platform or compiler as a hidden preset in `CMakePresets.json` that inherits `windows` or `linux`, then add debug/release presets on top.
 - Add tests with `hatogin_add_test(<name> SOURCES ... LIBS ...)` (doctest).
 - Keep changes small and focused; one concern per PR.

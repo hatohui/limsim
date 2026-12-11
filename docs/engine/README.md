@@ -1,17 +1,20 @@
 # Engine Index
 
-Module-by-module technical specifications for the C++23 `hatogin` engine (`src/libs/`, `src/api/`, `src/apps/server/`). Each module doc records what it owns, how it executes, and what downstream modules it affects.
+Module-by-module technical specifications for the C++23 `hatogin` engine, a reusable, game-agnostic engine (`src/libs/`, `src/api/`, `src/apps/server/`). Games built on it live in `games/` and only supply rules, content and config ([ADR 0005](../decisions/0005-engine-game-split-and-configurable-numbers.md)). Each module doc records what it owns, how it executes, and what downstream modules it affects.
 
 ## Folders
 
 | Folder | Target | Holds | Info you can find |
 |---|---|---|---|
 | [core/](core/README.md) | `libs/core` | Clock, tick loop, commands, state, determinism | Fixed-timestep math, mutex/threading boundaries, command queue drain, state mutation, and RNG/ID rules |
-| [sim/](sim/README.md) | `libs/sim` | Domain simulation modules | Module ownership (`player`, `lab`, `samples`, `chemistry`, `business`, `missions`, `story`), phase order, and cross-module event impact |
+| [world/](world/README.md) | `libs/world` (planned) | Entities, rooms, colliders, movement, interaction, carry, containers, sessions | Engine-owned spatial systems, `MovementModule`, multiplayer sessions, reconnect and prediction contract |
+| [sim/](sim/README.md) | `libs/sim` (becomes `games/limsim/sim`) | LIMSIM domain simulation modules | Module ownership (`player`, `lab`, `samples`, `chemistry`, `business`, `missions`, `story`), phase order, and cross-module event impact |
 | [net/](net/README.md) | `libs/net` | Wire protocol and TCP sockets | Text line parsing/formatting, socket timeout semantics, and client-facing wire contract |
 | [save/](save/README.md) | `libs/save` | Persistence worker and state stores | Background dirty-flush loop, `StateStore` / `PgStateStore` contract, and snapshot versioning |
 | [api/](api/README.md) | `src/api` | Native C ABI surface | `hatogin.h` exports, opaque handles, and C boundary constraints |
 | [server/](server/README.md) | `apps/server` | Headless server composition root | Accept loop, per-client broadcaster thread, command dispatch, and wiring between `core`, `net`, and `save` |
+
+Configuration of every engine number: [core/engine-config.md](core/engine-config.md).
 
 ## Cross-Module Impact Map
 

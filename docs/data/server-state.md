@@ -1,6 +1,8 @@
 # Server State Contract
 
-Authoritative simulation state owned by the C++ server (`libs/core`, `libs/sim`), split by sync cadence.
+Authoritative simulation state owned by the C++ server (`libs/core`, `libs/world`, game modules), split by sync cadence.
+
+All positions and sizes are whole millimetres (`int32`) and angles are integer yaw; no floats appear in state that changes game outcomes.
 
 ## Streaming / Snapshot Data
 
@@ -15,20 +17,20 @@ Updated continuously and synced to clients on tick or state change.
 - `server_rss_kb` (`uint64`) : server process resident memory (RSS) in KiB for dev mode leak inspection (not persisted)
 
 ### Player (`libs/sim`)
-- `position` (`x, y, z`) : player's location in the world
-- `facing` (`float` / angle) : player's facing direction
-- `velocity` (`x, y, z`) : current movement vector
+- `position` (`x, y, z`, `int32` millimetres) : player's location in the world; Y up, X east, Z north
+- `facing` (`uint16` yaw, 65,536 = one turn) : player's facing direction; 0 faces +Z, increases clockwise seen from above
+- `velocity` (`x, y, z`, `int32` mm per tick) : current movement vector
 - `held_object_id` (optional `uint64`) : object currently carried by the player
 
 ### Dynamic World Objects (`libs/sim`)
 - `objects[].object_id` (`uint64`) : runtime entity identifier
-- `objects[].position` (`x, y, z`) : object's location when placed in the world
+- `objects[].position` (`x, y, z`, `int32` mm) : object's location when placed in the world
 - `objects[].holder_id` (optional `uint64`) : entity currently holding the object
 - `objects[].expires_at_tick` (optional `uint64`) : tick when the sample/supply expires
 
 ### NPCs and Timed Quests (`libs/sim`)
 - `npcs[].npc_id` (`uint64`) : runtime NPC identifier
-- `npcs[].position` (`x, y, z`) : NPC's location
+- `npcs[].position` (`x, y, z`, `int32` mm) : NPC's location
 - `npcs[].active_quest.quest_id` (`uint64`) : active quest instance identifier
 - `npcs[].active_quest.template_id` (`string` / ID) : quest definition key
 - `npcs[].active_quest.expires_at_tick` (`uint64`) : tick when the quest bubble expires
@@ -50,7 +52,7 @@ Fetched on connect, session start, or explicit request; not streamed every tick.
 
 ### Static World and Content Definitions
 - `world_bounds` : room extents and static walkable/blocked grid
-- `content_catalog` : loaded definitions from `content/data/` (object templates, quest templates, substances, reactions, machines, clients)
+- `content_catalog` : loaded definitions from `games/limsim/content/` (object templates, quest templates, substances, reactions, machines, clients)
 
 ### Progression and Records
 - `unlocked_certs[]` : certifications the lab has unlocked
