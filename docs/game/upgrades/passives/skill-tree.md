@@ -11,5 +11,5 @@ Descriptive passive upgrades unlocked over time to scale player capability witho
 
 ## Rules
 
-- Passive modifiers are applied deterministically in `libs/sim` and defined as data in `content/data/`.
+- Passive modifiers are applied deterministically in `libs/sim` and defined as data in `games/limsim/content/`.
 - Unlocked nodes persist in player progression state.

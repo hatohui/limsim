@@ -8,7 +8,7 @@
 
 ## Modular Architecture (Assembly Definitions)
 
-`unity/Assets/` mirrors the C++ repo's modular boundaries ([0004](../decisions/0004-modular-sim-and-unity-features.md)), separating the **server integration layer** (`Assets/Hatogin/`) from **game presentation & feature modules** (`Assets/Game/`). Every boundary is enforced by `.asmdef` files (one-way dependencies only):
+`unity/` mirrors the C++ repo's modular boundaries ([0004](../decisions/0004-modular-sim-and-unity-features.md)), separating the **server integration layer** (`Assets/Hatogin/`, moving to the local package `unity/Packages/com.hatogin.client`; [ADR 0005](../decisions/0005-engine-game-split-and-configurable-numbers.md)) from **game presentation & feature modules** (`Assets/Game/`). The package is reusable by any game and never references game code. Every boundary is enforced by `.asmdef` files (one-way dependencies only):
 
 ### Integration Layer (`Assets/Hatogin/`)
 

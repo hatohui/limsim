@@ -26,5 +26,5 @@
 
 ## Invariants
 
-- Persist dynamic runtime state only; never persist static definitions loaded from `content/data/`.
+- Persist dynamic runtime state only; never persist static definitions loaded from `games/limsim/content/`.
 - `StateStore` implementations must be safe to call from `PersistenceWorker`'s thread.

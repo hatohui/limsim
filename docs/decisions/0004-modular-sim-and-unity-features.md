@@ -19,7 +19,7 @@ Adopt a symmetric three-tier modular architecture across C++ and Unity:
    - Unity `Assets/Game/` separates shared contracts (`Game.Core`, `Game.Input`) from isolated vertical feature assemblies under `Assets/Game/Features/<Feature>/` (starting with `Game.Features.DevMode`), composed by `Game.App`. Feature assemblies never reference each other or `Hatogin.Transport`.
 
 3. **Data-Driven Content**
-   - Game definitions live in `content/data/<category>/<id>.json` and are loaded at startup into `sim::ContentCatalog`.
+   - Game definitions live in `games/limsim/content/<category>/<id>.json` and are loaded at startup into `sim::ContentCatalog`.
 
 ## Consequences
 

@@ -16,4 +16,4 @@
 ## Substances
 
 - Substances and reactions are simplified and exaggerated rather than realistic chemistry, while keeping the real lab workflow (order → sample → test → result).
-- Definitions live in `content/data/`.
+- Definitions live in `games/limsim/content/`.
