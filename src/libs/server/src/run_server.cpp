@@ -51,8 +51,6 @@ int run_server(const GameDefinition& game) {
               << " verbose=" << (config.verbose_logs ? "true" : "false") << '\n'
               << std::flush;
 
-    std::cout << "[server] Content dir=" << sanitize_for_log(config.content_dir) << '\n'
-              << std::flush;
     if (const auto warning = content_dir_warning(config.content_dir); warning.has_value()) {
         std::cerr << "[server] " << sanitize_for_log(*warning) << '\n' << std::flush;
     }

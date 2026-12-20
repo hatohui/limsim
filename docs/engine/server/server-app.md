@@ -16,7 +16,7 @@
 A game passes `GameDefinition{name, default_content_dir, register_modules}` to `run_server()`. `register_all_modules()` calls the game's `register_modules(Engine&, World&)`, then registers the engine's event flush last so every game module sees the tick's events before they are cleared.
 
 ### Composition (`run_server()`)
-Loads `ServerConfig` (content directory from `HATOGIN_CONTENT_DIR`, else the game's `default_content_dir`, relative to the working directory), logs the content directory and warns when it does not exist, loads the `ContentCatalog` (a load error names the file and exits with code 1), registers modules, then wires `net::SocketGuard`, optional `save::PgStateStore` + `save::PersistenceWorker` (enabled only when `PGHOST` is explicitly set and `connect()` succeeds; otherwise runs purely in-memory with zero background DB polling), `core::Engine` (on its own thread), and `ServerApp` on the configured TCP port (`HATOGIN_PORT`, default `7777`). Set `HATOGIN_VERBOSE=1` or `HATOGIN_LOG_LEVEL=debug` to log every outbound state broadcast in addition to startup, session connect/disconnect, inbound commands, and periodic broadcast summaries.
+Loads `ServerConfig` (content directory from `HATOGIN_CONTENT_DIR`, else the game's `default_content_dir`, relative to the working directory), warns when the content directory does not exist, loads the `ContentCatalog` (a load error names the file and exits with code 1), registers modules, then wires `net::SocketGuard`, optional `save::PgStateStore` + `save::PersistenceWorker` (enabled only when `PGHOST` is explicitly set and `connect()` succeeds; otherwise runs purely in-memory with zero background DB polling), `core::Engine` (on its own thread), and `ServerApp` on the configured TCP port (`HATOGIN_PORT`, default `7777`). Set `HATOGIN_VERBOSE=1` or `HATOGIN_LOG_LEVEL=debug` to log every outbound state broadcast in addition to startup, session connect/disconnect, inbound commands, and periodic broadcast summaries.
 
 ### Multi-Client Sessions (`ServerApp::run` / `handle_client`)
 1. `run()` listens on `port_`, prunes finished sessions, and spawns a dedicated `ClientSession` thread per accepted `TcpSocket`—allowing multiple concurrent clients (e.g., Unity + CLI inspector).
@@ -43,5 +43,5 @@ Calls `net::parse_client_line(line)` and routes by `net::message_kind`:
 
 - `hatogin_server` holds no game rules; a game's executable is only a `main()` that calls `run_server()`. No raw wire literals, no direct SQL.
 - All writes to a client socket are serialized by `send_mutex`.
-- Text from the environment or disk (content dir, content errors) is logged through `sanitize_for_log()`, which replaces control characters.
+- Text from the environment or disk (the content-dir warning, content errors) is logged through `sanitize_for_log()`, which replaces control characters.
 - Persistence dirty-tracking is owned by `save::PersistenceWorker` via `engine_.state_revision()`, not coupled to connected clients.

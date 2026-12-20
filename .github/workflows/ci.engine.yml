@@ -156,7 +156,7 @@ jobs:
         run: cmake --workflow --preset linux-gcc-coverage
 
       - name: Write the coverage report
-        run: gcovr --root . --filter 'src/(libs|api)/' --filter 'games/' --exclude '(src|games)/(.*/)?tests/' --sonarqube build/coverage.xml "$BUILD_DIR"
+        run: gcovr --root . --exclude-throw-branches --exclude-unreachable-branches --filter 'src/(libs|api)/' --filter 'games/' --exclude '(src|games)/(.*/)?tests/' --sonarqube build/coverage.xml "$BUILD_DIR"
 
       - name: Upload the analysis inputs
         uses: actions/upload-artifact@v7

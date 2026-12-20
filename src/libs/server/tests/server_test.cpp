@@ -8,6 +8,8 @@
 #include <doctest/doctest.h>
 
 #include <cstddef>
+#include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -83,4 +85,74 @@ TEST_CASE("log text replaces control characters") {
     CHECK(hatogin::server::sanitize_for_log("a\nb\rc\td") == "a?b?c?d");
     CHECK(hatogin::server::sanitize_for_log(std::string_view{"x\0y", 3}) == "x?y");
     CHECK(hatogin::server::sanitize_for_log("\x7f") == "?");
+}
+
+namespace {
+
+void set_env(const char* name, const char* value) {
+#ifdef _WIN32
+    (void)_putenv_s(name, value); // an empty value removes the variable
+#else
+    if (*value == '\0') {
+        (void)unsetenv(name);
+    } else {
+        (void)setenv(name, value, 1);
+    }
+#endif
+}
+
+void clear_server_env() {
+    for (const char* name :
+         {"HATOGIN_PORT", "HATOGIN_VERBOSE", "HATOGIN_LOG_LEVEL", "HATOGIN_CONTENT_DIR", "PGHOST",
+          "PGPORT", "PGUSER", "PGPASSWORD", "PGDATABASE"}) {
+        set_env(name, "");
+    }
+}
+
+} // namespace
+
+TEST_CASE("parse_port accepts 1 to 65535 only") {
+    CHECK(hatogin::server::parse_port("7777") == std::optional<std::uint16_t>{7777});
+    CHECK(hatogin::server::parse_port("65535") == std::optional<std::uint16_t>{65535});
+    CHECK(!hatogin::server::parse_port("").has_value());
+    CHECK(!hatogin::server::parse_port("0").has_value());
+    CHECK(!hatogin::server::parse_port("65536").has_value());
+    CHECK(!hatogin::server::parse_port("12a").has_value());
+    CHECK(!hatogin::server::parse_port("-1").has_value());
+}
+
+TEST_CASE("server config reads port, verbose and postgres from the environment") {
+    clear_server_env();
+    set_env("HATOGIN_PORT", "8123");
+    set_env("HATOGIN_VERBOSE", "true");
+    set_env("PGHOST", "db");
+    set_env("PGPORT", "6543");
+    set_env("PGUSER", "u");
+
+    const auto config = hatogin::server::load_server_config("games/x/content");
+    CHECK(config.port == 8123);
+    CHECK(config.verbose_logs);
+    CHECK(config.content_dir == "games/x/content");
+    REQUIRE(config.pg.has_value());
+    CHECK(config.pg->host == "db");
+    CHECK(config.pg->port == 6543);
+    CHECK(config.pg->user == "u");
+    CHECK(config.pg->password == "limsim");
+    CHECK(config.pg->database == "limsim");
+    clear_server_env();
+}
+
+TEST_CASE("server config falls back to defaults and honours the debug log level") {
+    clear_server_env();
+    set_env("HATOGIN_PORT", "abc");
+    set_env("HATOGIN_LOG_LEVEL", "debug");
+
+    const auto config = hatogin::server::load_server_config("content");
+    CHECK(config.port == 7777);
+    CHECK(config.verbose_logs);
+    CHECK(!config.pg.has_value());
+
+    set_env("HATOGIN_LOG_LEVEL", "info");
+    CHECK(!hatogin::server::load_server_config("content").verbose_logs);
+    clear_server_env();
 }
