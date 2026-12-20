@@ -23,6 +23,6 @@ Configuration of every engine number: [core/engine-config.md](core/engine-config
 |---|---|
 | `core::EngineClock` (`timestep_duration`, `time_scale`) | Tick rate, `simulated_time` progression, physics/timer scaling in `games/limsim/sim`, broadcast cadence perceived by clients |
 | `core::EngineState` / `sim` world fields | `docs/data/server-state.md`, `libs/net` (`format_state_line`), `libs/save` (`StateStore` schema/migrations), `src/api` C structs, Unity snapshot parser |
-| `core::Command` / `sim` commands | `libs/net` (`parse_client_line`), `apps/server` (`dispatch_line`), `apps/cli` REPL, `src/api` command submission |
-| `libs/net` protocol format | `apps/server` dispatch/broadcast and Unity network client |
-| `libs/save` `StateStore` schema | `PgStateStore` SQL schema, `libs/save/tests/` migration fixtures, startup recovery in `apps/server` |
+| `core::Command` / `sim` commands | `libs/net` (`parse_client_line`), `libs/server` (`dispatch_line`), `apps/cli` REPL, `src/api` command submission |
+| `libs/net` protocol format | `libs/server` dispatch/broadcast and Unity network client |
+| `libs/save` `StateStore` schema | `PgStateStore` SQL schema, `libs/save/tests/` migration fixtures, startup recovery in `libs/server` (`run_server()`) |

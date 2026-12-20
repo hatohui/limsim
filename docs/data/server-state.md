@@ -13,7 +13,7 @@ Updated continuously and synced to clients on tick or state change.
 - `sim_time_ms` (`uint64`) : elapsed simulation time derived from `tick * step_ms`
 - `paused` (`bool`) : whether the simulation clock is paused
 
-### Host Diagnostics (`apps/server`)
+### Host Diagnostics (`libs/server`)
 - `server_rss_kb` (`uint64`) : server process resident memory (RSS) in KiB for dev mode leak inspection (not persisted)
 
 ### Player (`libs/world`)

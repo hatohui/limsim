@@ -22,7 +22,7 @@
 | Change | Affects |
 |---|---|
 | Adding durable fields to `EngineState` / `World` | `PgStateStore` SQL queries/migrations, `docker/postgres/init.sql`, and `libs/save/tests/` round-trip tests |
-| Startup `load()` | Feeds initial `EngineState` into `core::Engine::load_state()` in `apps/server` before `Engine::run()` starts |
+| Startup `load()` | Feeds initial `EngineState` into `core::Engine::load_state()` in `server::run_server()` before `Engine::run()` starts |
 
 ## Invariants
 

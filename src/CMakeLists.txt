@@ -12,7 +12,6 @@ add_subdirectory(apps/cli)
 
 if(HATOGIN_BUILD_NET)
   add_subdirectory(libs/server)
-  add_subdirectory(apps/server)
 endif()
 
 if(HATOGIN_BUILD_TESTS)

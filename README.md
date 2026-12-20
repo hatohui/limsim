@@ -4,29 +4,28 @@
 
 **LIMSIM** (`games/limsim/`) is the first game built on hatogin: a laboratory management simulator. The player runs a testing lab: takes customer samples, runs tests, investigates chemical properties, and delivers results, growing from commercial testing into experimental research.
 
-All simulation state and rules live in C++ (`apps/server` over TCP NDJSON, with an `extern "C"` boundary reserved in `src/api/`). Unity acts strictly as a presentation, audio, and input client.
+All simulation state and rules live in C++ (`games/limsim/server` over TCP NDJSON, with an `extern "C"` boundary reserved in `src/api/`). Unity acts strictly as a presentation, audio, and input client.
 
-The engine/game split, `games/`, `libs/content`, `libs/world` and the Unity package `com.hatogin.client` are the decided target ([ADR 0005](docs/decisions/0005-engine-game-split-and-configurable-numbers.md)). The code has not moved yet; paths below marked *planned* do not exist until the groundwork phase lands.
+The engine/game split is decided in [ADR 0005](docs/decisions/0005-engine-game-split-and-configurable-numbers.md). `libs/content`, `libs/world`, `libs/server` and `games/limsim/` are in the code; paths below marked *planned* (`games/template/`, `config/game.json`, the Unity package `com.hatogin.client`) arrive in later groundwork cards.
 
 ## Layout
 
 ```text
 .github/                    CI/CD workflows and issue/PR templates
 docker/                     Server Dockerfile and PostgreSQL init schema
-games/                      Planned. One folder per game built on hatogin
-  limsim/                   LIMSIM: sim modules, config/game.json, content/ (JSON game definitions)
-  template/                 Quick-start sandbox game to copy for a new game
+games/                      One folder per game built on hatogin
+  limsim/                   LIMSIM: sim/ (rule modules), server/ (limsim_server main), content/ (JSON game definitions); config/game.json planned
+  template/                 Planned. Quick-start sandbox game to copy for a new game
 docs/                       Source-of-truth index (architecture, engine, game, guides, ADRs)
 src/
   libs/core/                Game-agnostic simulation kernel (clock, SeededRng, ISimModule, commands)
-  libs/sim/                 Domain runtime (ContentCatalog, EventBus, WorldState) and game modules; becomes games/limsim/sim
-  libs/content/             Planned. Game-agnostic JSON loading, validation and id mapping (moved out of sim)
-  libs/world/               Planned. Entities, rooms, colliders, MovementModule, interaction, carry, containers
+  libs/content/             Game-agnostic content loading (ContentCatalog) and typed content ids
+  libs/world/               World (catalog, EventBus) and event flush; entities, rooms, movement, carry planned
   libs/save/                Background PersistenceWorker and PostgreSQL StateStore
   libs/net/                 Cross-platform TCP transport and NDJSON wire protocol
+  libs/server/              hatogin_server: runs any game behind the TCP server via a GameDefinition hook
   api/                      extern "C" native boundary
   apps/cli/                 Local development harness
-  apps/server/              Thin composition root wiring core, sim, net, and save
   tests/                    Cross-library integration tests
 tools/taskfiles/            Taskfile definitions for server and Unity workflows
 unity/
@@ -55,7 +54,7 @@ You get movement, collision, interaction, carrying, inventory, networking, savin
 ```bash
 task build          # Configure and build C++ engine and server
 task test           # Build and run all C++ unit tests
-task server         # Start PostgreSQL (Docker) and run apps/server on TCP 7777
+task server         # Start PostgreSQL (Docker) and run limsim_server on TCP 7777
 task server:reset   # Stop server and reset local PostgreSQL volume
 task game           # Open the Unity project
 ```

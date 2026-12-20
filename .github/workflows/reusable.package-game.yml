@@ -15,11 +15,11 @@ jobs:
           - label: Windows
             os: windows-2025
             cmake_preset: windows-msvc-release
-            binary_path: build/windows-msvc-release/src/apps/server/server.exe
+            binary_path: build/windows-msvc-release/games/limsim/server/limsim_server.exe
           - label: Linux
             os: ubuntu-24.04
             cmake_preset: linux-clang-release
-            binary_path: build/linux-clang-release/src/apps/server/server
+            binary_path: build/linux-clang-release/games/limsim/server/limsim_server
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -43,7 +43,7 @@ jobs:
             -DHATOGIN_BUILD_TESTS=OFF \
             -DCMAKE_C_COMPILER=clang-19 \
             -DCMAKE_CXX_COMPILER=clang++-19
-          cmake --build --preset "${{ matrix.cmake_preset }}" --target server
+          cmake --build --preset "${{ matrix.cmake_preset }}" --target limsim_server
 
       - name: Build C++ server (Windows)
         if: runner.os == 'Windows'
@@ -51,7 +51,7 @@ jobs:
         run: |
           cmake --preset "${{ matrix.cmake_preset }}" -DHATOGIN_BUILD_TESTS=OFF
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build --preset "${{ matrix.cmake_preset }}" --target server
+          cmake --build --preset "${{ matrix.cmake_preset }}" --target limsim_server
           exit $LASTEXITCODE
 
       - name: Upload server binary

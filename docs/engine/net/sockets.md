@@ -12,7 +12,7 @@
 
 ## Technical Behavior
 
-- `SocketInit`: Must be alive for the lifetime of any listener or socket (constructed in `apps/server` `main()`).
+- `SocketInit`: Must be alive for the lifetime of any listener or socket (constructed in `server::run_server()`).
 - `TcpListener`: Binds and listens on a TCP port; `accept_with_timeout_ms(ms)` returns `std::optional<TcpSocket>` so `ServerApp::run()` can periodically check `running_` and exit cleanly without hanging on blocking `accept()`.
 - `TcpSocket`: Provides `set_recv_timeout_ms(ms)`, `read_line(std::string&)` (returning `ok | timeout | closed`), and `send_all(std::string_view)` for full-buffer writes.
 

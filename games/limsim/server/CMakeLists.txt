@@ -1,0 +1,2 @@
+add_executable(limsim_server main.cpp)
+target_link_libraries(limsim_server PRIVATE hatogin_server limsim_sim)
