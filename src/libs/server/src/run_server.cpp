@@ -62,7 +62,8 @@ int run_server(const GameDefinition& game) {
     hatogin::world::World world;
     std::string content_error;
     if (!world.catalog.load_directory(config.content_dir, content_error)) {
-        std::cerr << "[server] Failed to load content catalog.\n" << std::flush;
+        std::cerr << "[server] Failed to load content catalog: " << content_error << '\n'
+                  << std::flush;
         return 1;
     }
     register_all_modules(game, engine, world);
