@@ -60,6 +60,13 @@ jobs:
       - name: Check formatting
         run: git ls-files 'src/*.h' 'src/*.hpp' 'src/*.cpp' 'games/*.h' 'games/*.hpp' 'games/*.cpp' | xargs --no-run-if-empty clang-format --dry-run --Werror
 
+      - name: Check for removed paths
+        run: |
+          if git grep -nE 'src/apps/server|libs/sim/|hatogin/sim/' -- . ':!docs/decisions/' ':!.github/workflows/ci.engine.yml'; then
+            echo "Found references to paths removed by the engine/game split (ENGINE 12)."
+            exit 1
+          fi
+
       - name: Configure
         run: cmake --preset linux-clang-release -DHATOGIN_BUILD_TESTS=OFF -DCMAKE_C_COMPILER=clang-19 -DCMAKE_CXX_COMPILER=clang++-19
 
