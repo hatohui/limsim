@@ -7,6 +7,10 @@
 #include <string>
 #include <string_view>
 
+#ifndef _WIN32
+#  include <unistd.h>
+#endif
+
 TEST_CASE("content catalog registers, looks up, and loads directory entries") {
     hatogin::content::ContentCatalog catalog;
     CHECK(catalog.total_count() == 0);
@@ -122,3 +126,23 @@ TEST_CASE("duplicate entry error names the file path") {
 
     std::filesystem::remove_all(dir);
 }
+
+#ifndef _WIN32
+TEST_CASE("unreadable category directory fails the load") {
+    if (::geteuid() == 0) {
+        return; // root ignores directory permissions
+    }
+    const auto dir = std::filesystem::temp_directory_path() / "hatogin_content_unreadable_test";
+    std::filesystem::remove_all(dir);
+    write_file(dir / "locked" / "a.json", "{}");
+    std::filesystem::permissions(dir / "locked", std::filesystem::perms::none);
+
+    hatogin::content::ContentCatalog catalog;
+    std::string error;
+    CHECK(!catalog.load_directory(dir, error));
+    CHECK(error.find("locked") != std::string::npos);
+
+    std::filesystem::permissions(dir / "locked", std::filesystem::perms::owner_all);
+    std::filesystem::remove_all(dir);
+}
+#endif

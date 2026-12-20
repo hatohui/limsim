@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <expected>
 #include <fstream>
 #include <iterator>
 #include <system_error>
@@ -19,16 +20,50 @@ struct ContentFile {
     std::filesystem::path path;
 };
 
+[[nodiscard]] std::string read_error(const std::filesystem::path& path, const std::error_code& ec) {
+    std::string error = "Cannot read content directory: ";
+    error += path.string();
+    error += " (";
+    error += ec.message();
+    error += ')';
+    return error;
+}
+
+// Lists the entries of one directory, reporting read errors instead of stopping silently.
+[[nodiscard]] std::expected<std::vector<std::filesystem::directory_entry>, std::string>
+list_directory(const std::filesystem::path& dir) {
+    std::vector<std::filesystem::directory_entry> entries;
+    std::error_code ec;
+    std::filesystem::directory_iterator it(dir, ec);
+    while (!ec && it != std::filesystem::directory_iterator{}) {
+        entries.push_back(*it);
+        it.increment(ec);
+    }
+    if (ec) {
+        return std::unexpected(read_error(dir, ec));
+    }
+    return entries;
+}
+
 // Directory iteration order differs by platform; sorting keeps ContentIds identical everywhere.
-[[nodiscard]] std::vector<ContentFile> list_content_files(const std::filesystem::path& root_dir,
-                                                          std::error_code& ec) {
+[[nodiscard]] std::expected<std::vector<ContentFile>, std::string>
+list_content_files(const std::filesystem::path& root_dir) {
+    auto category_dirs = list_directory(root_dir);
+    if (!category_dirs) {
+        return std::unexpected(std::move(category_dirs.error()));
+    }
     std::vector<ContentFile> files;
-    for (const auto& category_dir : std::filesystem::directory_iterator(root_dir, ec)) {
+    std::error_code ec;
+    for (const auto& category_dir : *category_dirs) {
         if (!category_dir.is_directory(ec)) {
             continue;
         }
         const std::string category = category_dir.path().filename().string();
-        for (const auto& entry : std::filesystem::directory_iterator(category_dir.path(), ec)) {
+        auto entries = list_directory(category_dir.path());
+        if (!entries) {
+            return std::unexpected(std::move(entries.error()));
+        }
+        for (const auto& entry : *entries) {
             if (!entry.is_regular_file(ec) || entry.path().extension() != ".json") {
                 continue;
             }
@@ -81,7 +116,12 @@ bool ContentCatalog::load_directory(const std::filesystem::path& root_dir, std::
         return false;
     }
 
-    for (auto& file : list_content_files(root_dir, ec)) {
+    auto files = list_content_files(root_dir);
+    if (!files) {
+        error_out = std::move(files.error());
+        return false;
+    }
+    for (auto& file : *files) {
         std::ifstream input(file.path);
         std::string raw;
         if (input.is_open()) {
@@ -92,9 +132,10 @@ bool ContentCatalog::load_directory(const std::filesystem::path& root_dir, std::
             error_out += file.path.string();
             return false;
         }
-        if (!register_entry(file.category, file.id, std::move(raw))) {
+        const std::string path = file.path.string();
+        if (!register_entry(std::move(file.category), std::move(file.id), std::move(raw))) {
             error_out = "Duplicate or invalid content entry: ";
-            error_out += file.path.string();
+            error_out += path;
             return false;
         }
     }
