@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <string_view>
 
 TEST_CASE("content catalog registers, looks up, and loads directory entries") {
     hatogin::content::ContentCatalog catalog;
@@ -67,4 +68,58 @@ TEST_CASE("content catalog registers, looks up, and loads directory entries") {
 
     std::filesystem::remove_all(empty_dir);
     std::filesystem::remove_all(temp_dir);
+}
+
+namespace {
+
+void write_file(const std::filesystem::path& path, std::string_view text) {
+    std::filesystem::create_directories(path.parent_path());
+    std::ofstream out(path);
+    out << text;
+}
+
+} // namespace
+
+TEST_CASE("ids follow sorted category/id order") {
+    const auto dir = std::filesystem::temp_directory_path() / "hatogin_content_id_order_test";
+    std::filesystem::remove_all(dir);
+    write_file(dir / "b" / "z.json", "{}");
+    write_file(dir / "a" / "y.json", "{}");
+    write_file(dir / "b" / "a.json", "{}");
+
+    hatogin::content::ContentCatalog catalog;
+    std::string error;
+    REQUIRE(catalog.load_directory(dir, error));
+
+    REQUIRE(catalog.id_of("a", "y").has_value());
+    REQUIRE(catalog.id_of("b", "a").has_value());
+    REQUIRE(catalog.id_of("b", "z").has_value());
+    CHECK(catalog.id_of("a", "y")->value == 1);
+    CHECK(catalog.id_of("b", "a")->value == 2);
+    CHECK(catalog.id_of("b", "z")->value == 3);
+
+    const auto* entry = catalog.get(*catalog.id_of("b", "a"));
+    REQUIRE(entry != nullptr);
+    CHECK(entry->id == "a");
+    CHECK(entry->content_id == *catalog.id_of("b", "a"));
+    CHECK(!catalog.id_of("b", "missing").has_value());
+    CHECK(!hatogin::content::ContentId{}.valid());
+    CHECK(catalog.get(hatogin::content::ContentId{}) == nullptr);
+    CHECK(catalog.get(hatogin::content::ContentId{99}) == nullptr);
+
+    std::filesystem::remove_all(dir);
+}
+
+TEST_CASE("duplicate entry error names the file path") {
+    const auto dir = std::filesystem::temp_directory_path() / "hatogin_content_duplicate_test";
+    std::filesystem::remove_all(dir);
+    write_file(dir / "substances" / "water.json", R"({"name":"Water"})");
+
+    hatogin::content::ContentCatalog catalog;
+    REQUIRE(catalog.register_entry("substances", "water", "{}"));
+    std::string error;
+    CHECK(!catalog.load_directory(dir, error));
+    CHECK(error.find("water.json") != std::string::npos);
+
+    std::filesystem::remove_all(dir);
 }
