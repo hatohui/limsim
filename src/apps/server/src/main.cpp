@@ -5,7 +5,8 @@
 #include <hatogin/server/server_app.hpp>
 #include <hatogin/server/server_config.hpp>
 #include <hatogin/sim/sim_runtime.hpp>
-#include <hatogin/sim/world_state.hpp>
+#include <hatogin/world/event_flush_module.hpp>
+#include <hatogin/world/world.hpp>
 
 #include <atomic>
 #include <csignal>
@@ -51,13 +52,14 @@ int main() {
               << std::flush;
 
     hatogin::core::Engine engine;
-    hatogin::sim::WorldState world;
+    hatogin::world::World world;
     std::string content_error;
     if (!world.catalog.load_directory(config.content_dir, content_error)) {
         std::cerr << "[server] Failed to load content catalog.\n" << std::flush;
         return 1;
     }
     hatogin::sim::register_game_modules(engine, world);
+    engine.register_module(hatogin::world::make_event_flush_module(world.events));
     std::cout << "[server] Loaded content entries=" << world.catalog.total_count()
               << " modules=" << engine.module_count() << '\n'
               << std::flush;

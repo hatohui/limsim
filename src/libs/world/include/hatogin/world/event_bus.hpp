@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-namespace hatogin::sim {
+namespace hatogin::world {
 
 struct DomainEvent {
     std::string source;
@@ -29,4 +29,4 @@ class EventBus {
     std::vector<DomainEvent> events_;
 };
 
-} // namespace hatogin::sim
+} // namespace hatogin::world

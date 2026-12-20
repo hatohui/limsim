@@ -1,11 +1,11 @@
 #pragma once
 
 #include <hatogin/core/engine.hpp>
-#include <hatogin/sim/world_state.hpp>
+#include <hatogin/world/world.hpp>
 
 namespace hatogin::sim {
 
-// Registers all active domain ISimModules in deterministic tick phase order.
-void register_game_modules(core::Engine& engine, WorldState& world);
+// Registers LIMSIM domain ISimModules in deterministic tick phase order.
+void register_game_modules(core::Engine& engine, world::World& world);
 
 } // namespace hatogin::sim
