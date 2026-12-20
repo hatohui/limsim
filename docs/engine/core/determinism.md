@@ -2,7 +2,7 @@
 
 ## Scope
 
-Cross-cutting determinism rules enforced across `libs/core` and `libs/sim`.
+Cross-cutting determinism rules enforced across `libs/core` and `games/limsim/sim`.
 
 ## Technical Rules
 

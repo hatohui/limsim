@@ -2,21 +2,21 @@
 
 ## Owned Files and Types
 
-- `src/apps/server/include/hatogin/server/server_app.hpp`
-- `src/apps/server/include/hatogin/server/server_config.hpp`
-- `src/apps/server/src/server_app.cpp`
-- `src/apps/server/src/server_config.cpp`
-- `src/apps/server/src/main.cpp`
-- Types: `hatogin::server::ServerApp`, `hatogin::server::ServerConfig`
+- `src/libs/server/include/hatogin/server/{game_definition,log_text,run_server,server_app,server_config,process_memory}.hpp`
+- `src/libs/server/src/{log_text,register_modules,run_server,server_app,server_config,process_memory}.cpp`
+- Types: `hatogin::server::GameDefinition`, `hatogin::server::ServerApp`, `hatogin::server::ServerConfig`
 
 ## Dependencies
 
-- `core::Engine`, `net::TcpListener`, `net::TcpSocket`, `net::protocol`, `save::PersistenceWorker`
+- `core::Engine`, `world::World`, `world::make_event_flush_module`, `net::TcpListener`, `net::TcpSocket`, `net::protocol`, `save::PersistenceWorker`
 
 ## Technical Behavior
 
-### Composition (`main.cpp`)
-Wires `net::SocketGuard`, optional `save::PgStateStore` + `save::PersistenceWorker` (enabled only when `PGHOST` is explicitly set and `connect()` succeeds; otherwise runs purely in-memory with zero background DB polling), `core::Engine` (on its own thread), and `ServerApp` on the configured TCP port (`HATOGIN_PORT`, default `7777`). Set `HATOGIN_VERBOSE=1` or `HATOGIN_LOG_LEVEL=debug` to log every outbound state broadcast in addition to startup, session connect/disconnect, inbound commands, and periodic broadcast summaries.
+### Game hook (`GameDefinition`)
+A game passes `GameDefinition{name, default_content_dir, register_modules}` to `run_server()`. `register_all_modules()` calls the game's `register_modules(Engine&, World&)`, then registers the engine's event flush last so every game module sees the tick's events before they are cleared.
+
+### Composition (`run_server()`)
+Loads `ServerConfig` (content directory from `HATOGIN_CONTENT_DIR`, else the game's `default_content_dir`, relative to the working directory), warns when the content directory does not exist (without echoing the path), loads the `ContentCatalog` (a load error names the file and exits with code 1), registers modules, then wires `net::SocketGuard`, optional `save::PgStateStore` + `save::PersistenceWorker` (enabled only when `PGHOST` is explicitly set and `connect()` succeeds; otherwise runs purely in-memory with zero background DB polling), `core::Engine` (on its own thread), and `ServerApp` on the configured TCP port (`HATOGIN_PORT`, default `7777`). Set `HATOGIN_VERBOSE=1` or `HATOGIN_LOG_LEVEL=debug` to log every outbound state broadcast in addition to startup, session connect/disconnect, inbound commands, and periodic broadcast summaries.
 
 ### Multi-Client Sessions (`ServerApp::run` / `handle_client`)
 1. `run()` listens on `port_`, prunes finished sessions, and spawns a dedicated `ClientSession` thread per accepted `TcpSocket`—allowing multiple concurrent clients (e.g., Unity + CLI inspector).
@@ -41,6 +41,7 @@ Calls `net::parse_client_line(line)` and routes by `net::message_kind`:
 
 ## Invariants
 
-- `apps/server` stays a thin composition root: no game rules, no raw wire literals, no direct SQL.
+- `hatogin_server` holds no game rules; a game's executable is only a `main()` that calls `run_server()`. No raw wire literals, no direct SQL.
 - All writes to a client socket are serialized by `send_mutex`.
+- Text from the environment or disk (content errors) is logged through `sanitize_for_log()`, which replaces control characters.
 - Persistence dirty-tracking is owned by `save::PersistenceWorker` via `engine_.state_revision()`, not coupled to connected clients.

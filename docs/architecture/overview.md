@@ -1,17 +1,18 @@
 # Architecture overview
 
-The game core, hatogin, is a reusable, game-agnostic engine: a set of C++ libraries under `src/libs/`, wrapped by a C API in `src/api/` and composed by executables in `src/apps/`. Games (`games/limsim`, `games/template`) are built on top and supply only rules, content and config ([ADR 0005](../decisions/0005-engine-game-split-and-configurable-numbers.md)).
-
-Planned targets, not yet in the code: `libs/content` (JSON loading and validation, moved out of `sim`), `libs/world` (entities, rooms, colliders, `MovementModule`, interaction, carry, containers, sessions), a `hatogin_server` library with a `GameDefinition` hook, and `games/*` ( `libs/sim` becomes `games/limsim/sim`).
+The game core, hatogin, is a reusable, game-agnostic engine: a set of C++ libraries under `src/libs/`, wrapped by a C API in `src/api/`. Games live under `games/` and supply only rules, content and config ([ADR 0005](../decisions/0005-engine-game-split-and-configurable-numbers.md)). LIMSIM is `games/limsim`; the quick-start `games/template` is planned (ENGINE 18).
 
 | Target | Role | Depends on |
 |---|---|---|
 | `libs/core` | Game-agnostic simulation kernel (`Engine`, fixed-step clock, `SeededRng`, `ISimModule`, commands) | none |
-| `libs/sim` | Domain simulation runtime (`ContentCatalog`, `EventBus`, `WorldState`) and pluggable game modules | core |
-| `libs/save` | Persistence (`StateStore`, `PersistenceWorker`, PostgreSQL store) and versioned serialization | core, sim |
-| `libs/net` | Cross-platform TCP sockets/listener and client wire protocol | core, sim |
-| `api` | `extern "C"` surface for native engine integration | core, sim, save |
-| `apps/server` | Thin composition root wiring `core`, `sim`, `net`, and `save` for external clients (e.g. Unity) | core, sim, save, net |
+| `libs/content` | `ContentCatalog`: loads a game's `<content_dir>/<category>/<id>.json` files and maps them to typed `ContentId`s | core |
+| `libs/world` | `World` (catalog and `EventBus`) and the event-flush module; entities, rooms, movement and interaction arrive with ENGINE 17 | core, content |
+| `libs/save` | Persistence (`StateStore`, `PersistenceWorker`, PostgreSQL store) and versioned serialization | core |
+| `libs/net` | Cross-platform TCP sockets/listener and client wire protocol | core |
+| `libs/server` (`hatogin_server`) | Runs any game behind the TCP server: `GameDefinition` hook, `run_server()`, `ServerApp` | core, content, world, net, save |
+| `api` | `extern "C"` surface for native engine integration | core, content, world, save |
+| `games/limsim/sim` (`limsim_sim`) | LIMSIM rule modules, registered by `limsim::sim::register_modules()` | core, world |
+| `games/limsim/server` (`limsim_server`) | LIMSIM's executable: a `main()` that calls `run_server()` with LIMSIM's `GameDefinition` | hatogin_server, limsim_sim |
 | `apps/cli` | Local development harness | core |
 
 ## Engine configuration
@@ -24,7 +25,7 @@ The live simulation runs strictly in memory inside `libs/core`. `libs/save::Pers
 
 ## Engine boundary (Unity)
 
-All simulation state and rules live in C++ (`libs/core` and `libs/sim`). Unity is purely a visual, audio, and input client: it sends player commands to the C++ core (via `apps/server` during MVP) and renders the returned state, without duplicating simulation logic in C#.
+All simulation state and rules live in C++ (the hatogin libraries and `games/<game>/sim`). Unity is purely a visual, audio, and input client: it sends player commands to the C++ core (via the game's server executable during MVP) and renders the returned state, without duplicating simulation logic in C#.
 
 The Unity client mirrors the C++ one-way dependency model using `.asmdef` assemblies (see [unity-conventions.md](../guides/unity-conventions.md)). Engine client code is moving into the local package `unity/Packages/com.hatogin.client`:
 

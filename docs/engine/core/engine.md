@@ -28,7 +28,7 @@
 
 | Operation | Affects |
 |---|---|
-| `step_once()` / `update()` | Increments `state_.tick`, updates `state_.sim_time_ms`, and bumps `state_revision_`; automatically detected by `save::PersistenceWorker` and `apps/server` client broadcasters |
+| `step_once()` / `update()` | Increments `state_.tick`, updates `state_.sim_time_ms`, and bumps `state_revision_`; automatically detected by `save::PersistenceWorker` and `libs/server` client broadcasters |
 | `load_state(state)` | Overwrites live `state_` and synchronizes `clock_.simulated_time` (deriving `sim_time_ms` from `tick` if omitted in legacy rows) |
 | `get_snapshot()` | Returns atomic `{state, revision}` so `save::PersistenceWorker` and `ServerApp` never miss mutations or race revision checks |
 

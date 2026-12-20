@@ -1,8 +1,14 @@
-# World Module Index (`libs/world`, planned)
+# World Module Index (`libs/world`)
 
-`src/libs/world/` — hatogin's game-agnostic spatial layer. Depends on `libs/core` and `libs/content`. Not yet in the code ([ADR 0005](../../decisions/0005-engine-game-split-and-configurable-numbers.md)).
+`src/libs/world/`: hatogin's game-agnostic spatial layer. Depends on `libs/core` and `libs/content` ([ADR 0005](../../decisions/0005-engine-game-split-and-configurable-numbers.md)).
 
-## Owns
+## In the code now
+
+- `World`: the container shared by all registered modules, holding the `ContentCatalog` and the `EventBus`.
+- `EventBus` / `DomainEvent`: per-tick domain events.
+- `make_event_flush_module`: clears the tick's events after every step and on reset. The server registers it after the game's modules.
+
+## Owns (rest arrives with ENGINE 17 and the multiplayer cards)
 
 - Entities, rooms, static box colliders, surfaces, anchors, doors, spatial queries.
 - `MovementModule`: move intents (`Vec2i` clamped to length 1000) integrated in whole millimetres, per axis so walkers slide along walls, with colliders inflated by the walker radius. A walker stops after 250 ms without an intent.
@@ -28,4 +34,4 @@ Configuration values: [engine-config.md](../core/engine-config.md).
 
 | File | Info you can find |
 |---|---|
-| (this README) | Planned `libs/world` ownership, `MovementModule`, and the multiplayer contract |
+| (this README) | `libs/world` ownership, `MovementModule`, and the multiplayer contract |

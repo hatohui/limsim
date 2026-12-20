@@ -76,12 +76,12 @@ tasks:
     cmds:
       - cmd: |
           pwsh -NoProfile -Command '
-            Get-Process -Name server -ErrorAction SilentlyContinue |
+            Get-Process -Name limsim_server -ErrorAction SilentlyContinue |
               Where-Object { $_.Path -like "*limsim*" } |
               Stop-Process -Force
           '
         platforms: [windows]
-      - cmd: pkill -f "limsim/.*/src/apps/server/server" || true
+      - cmd: pkill -f "limsim/.*/games/limsim/server/limsim_server" || true
         platforms: [linux, darwin]
 
   run:
@@ -93,14 +93,14 @@ tasks:
             $bin = $env:SERVER_BIN
             if (-not $bin) {
               $candidates = @(
-                Get-ChildItem -Path "$root/build" -Filter "server.exe" -Recurse -ErrorAction SilentlyContinue
-                Get-ChildItem -Path "$root/cmake-build-*" -Filter "server.exe" -Recurse -ErrorAction SilentlyContinue
-              ) | Where-Object { $_.FullName -match "[\\/]src[\\/]apps[\\/]server[\\/]server\.exe$" } |
+                Get-ChildItem -Path "$root/build" -Filter "limsim_server.exe" -Recurse -ErrorAction SilentlyContinue
+                Get-ChildItem -Path "$root/cmake-build-*" -Filter "limsim_server.exe" -Recurse -ErrorAction SilentlyContinue
+              ) | Where-Object { $_.FullName -match "[\\/]games[\\/]limsim[\\/]server[\\/]limsim_server\.exe$" } |
                 Sort-Object LastWriteTime -Descending
               $bin = ($candidates | Select-Object -First 1).FullName
             }
             if (-not $bin -or -not (Test-Path $bin)) {
-              Write-Error "Server binary not found. Build the server target first (e.g. cmake --workflow --preset windows-msvc-debug)."
+              Write-Error "Server binary not found. Build the limsim_server target first (e.g. cmake --workflow --preset windows-msvc-debug)."
               exit 1
             }
             $mingw = "D:\Applications\IDEs\CLion\bin\mingw\bin"
@@ -115,10 +115,10 @@ tasks:
       - cmd: |
           bin="${SERVER_BIN:-}"
           if [ -z "$bin" ]; then
-            bin=$(find "{{.ROOT_DIR}}/build" "{{.ROOT_DIR}}/cmake-build-"* -type f -name server -path "*/src/apps/server/server" 2>/dev/null | head -n 1)
+            bin=$(find "{{.ROOT_DIR}}/build" "{{.ROOT_DIR}}/cmake-build-"* -type f -name limsim_server -path "*/games/limsim/server/limsim_server" 2>/dev/null | head -n 1)
           fi
           if [ -z "$bin" ] || [ ! -x "$bin" ]; then
-            echo "Server binary not found. Build the server target first (e.g. cmake --workflow --preset linux-gcc-debug)." >&2
+            echo "Server binary not found. Build the limsim_server target first (e.g. cmake --workflow --preset linux-gcc-debug)." >&2
             exit 1
           fi
           echo "Starting server: $bin"

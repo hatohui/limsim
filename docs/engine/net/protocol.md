@@ -36,11 +36,11 @@ Accepts newline-delimited NDJSON objects (primary client format) and plain-text 
 
 | Change | Affects |
 |---|---|
-| Adding/changing an inbound message type | `apps/server::ServerApp::dispatch_line()`, `libs/net/tests/protocol_test.cpp`, and Unity transport (`unity/Assets/Hatogin/Transport/TcpServerTransport.cs`) |
+| Adding/changing an inbound message type | `server::ServerApp::dispatch_line()` (`libs/server`), `libs/net/tests/protocol_test.cpp`, and Unity transport (`unity/Assets/Hatogin/Transport/TcpServerTransport.cs`) |
 | Adding/changing `state` JSON fields | Unity parser (`unity/Assets/Hatogin/Protocol/HatoginProtocolParser.cs`) and [docs/data/server-state.md](../../data/server-state.md) |
 
 ## Invariants
 
-- All wire parsing and formatting live in `libs/net`, never inside `apps/server`.
+- All wire parsing and formatting live in `libs/net`, never inside `libs/server`.
 - Uses `std::locale::classic()` for locale-independent decimal formatting.
 - Protocol functions are pure and side-effect free.

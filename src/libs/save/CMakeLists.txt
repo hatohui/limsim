@@ -8,7 +8,7 @@ add_library(save STATIC
   src/pg_state_store.cpp
 )
 target_include_directories(save PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_link_libraries(save PUBLIC core sim)
+target_link_libraries(save PUBLIC core)
 
 if(WIN32)
   target_link_libraries(save PRIVATE ws2_32)

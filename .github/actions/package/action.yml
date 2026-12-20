@@ -52,9 +52,10 @@ runs:
           '@echo off' \
           'setlocal' \
           'set ROOT=%~dp0' \
-          'start "" /B "%ROOT%server\server.exe"' \
+          'set "HATOGIN_CONTENT_DIR=%ROOT%server\content"' \
+          'start "" /B "%ROOT%server\limsim_server.exe"' \
           '"%ROOT%Limsim.exe"' \
-          'taskkill /IM server.exe /F >nul 2>&1' \
+          'taskkill /IM limsim_server.exe /F >nul 2>&1' \
           > "$STAGE_DIR/play.bat"
         (cd "$STAGE_DIR" && zip -qr "$out_abs" .)
 
@@ -68,12 +69,12 @@ runs:
       run: |
         set -euo pipefail
         mkdir -p "$OUTPUT_DIR"
-        chmod +x "$STAGE_DIR/server/server" "$STAGE_DIR/Limsim.x86_64"
+        chmod +x "$STAGE_DIR/server/limsim_server" "$STAGE_DIR/Limsim.x86_64"
         printf '%s\n' \
           '#!/usr/bin/env bash' \
           'set -euo pipefail' \
           'ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"' \
-          '"$ROOT/server/server" &' \
+          'HATOGIN_CONTENT_DIR="$ROOT/server/content" "$ROOT/server/limsim_server" &' \
           'SERVER_PID=$!' \
           'trap '\''kill "$SERVER_PID" 2>/dev/null || true'\'' EXIT' \
           '"$ROOT/Limsim.x86_64"' \

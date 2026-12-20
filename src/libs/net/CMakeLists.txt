@@ -9,7 +9,7 @@ add_library(net STATIC
   src/tcp_socket.cpp
 )
 target_include_directories(net PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_link_libraries(net PUBLIC core sim)
+target_link_libraries(net PUBLIC core)
 
 if(WIN32)
   target_link_libraries(net PUBLIC ws2_32)

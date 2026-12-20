@@ -11,16 +11,20 @@ Read this before changing code. It applies to humans and AI coding agents.
 ## Library dependencies (one-way only)
 
 ```
-core   <-  sim  <-  save
-                <-  net
-api    ->  core, sim, save
-server ->  core, sim, save, net
+core  <-  content  <-  world
+core  <-  save
+core  <-  net
+api            ->  core, content, world, save
+hatogin_server ->  core, content, world, net, save
+games/<game>/sim    ->  core, world
+games/<game>/server ->  hatogin_server, games/<game>/sim
 ```
 
-- `core` must never include anything from `sim`, `save` or `net`.
-- `sim` must never include `save` or `net`.
+- `core` must never include anything from another library.
+- `content` and `world` must never include `save`, `net` or `server`.
 - `save` and `net` must never include each other.
-- `apps/` (`cli`, `server`) are thin composition roots only. Put reusable networking/protocol code in `libs/net` and persistence/serialization code in `libs/save`, never inside `apps/`.
+- Nothing under `src/` includes anything under `games/`.
+- `apps/cli` and each game's `server/main.cpp` are thin composition roots only. Put reusable networking/protocol code in `libs/net`, persistence/serialization code in `libs/save`, and server hosting in `libs/server`.
 - Engines using the native library only see `src/api/include/hatogin/hatogin.h`. No C++ types cross that boundary.
 - Unity mirrors this one-way boundary model with `.asmdef` assemblies under `unity/Assets/Hatogin/`, moving to the local package `unity/Packages/com.hatogin.client` (integration layer: `Protocol`, `Transport`, `Runtime`, `Editor`) and `unity/Assets/Game/` (presentation layer: `Core`, `Input`, isolated `Features/*`, `App`); follow `docs/guides/unity-conventions.md`.
 
@@ -28,10 +32,10 @@ server ->  core, sim, save, net
 
 - C++23, CMake 3.25+.
 - Split code into small, single-responsibility files.
-- Public headers live in `include/hatogin/<target>/` (e.g. `src/libs/<lib>/include/hatogin/<lib>/`, `src/apps/server/include/hatogin/server/`) and are included as `<hatogin/<target>/...>`.
+- Public headers live in `include/hatogin/<target>/` (e.g. `src/libs/<lib>/include/hatogin/<lib>/`) and are included as `<hatogin/<target>/...>`. Game headers live in `games/<game>/<target>/include/<game>/<target>/` and are included as `<<game>/<target>/...>`.
 - Implementation files live in `src/` next to `include/`, and headers are listed in `CMakeLists.txt` alongside sources.
 - Unit tests sit next to each library in `tests/`; cross-library tests go in `src/tests/`.
-- Game data belongs in `games/<game>/content/` (LIMSIM: `games/limsim/content/`, planned; removed from `content/data/` in commit 02dcc68), not in code.
+- Game data belongs in `games/<game>/content/` (LIMSIM: `games/limsim/content/`), not in code.
 - hatogin is a reusable, game-agnostic engine. Movement, collision, interaction, carrying and containers live in the engine (`libs/world`), never in a game. Game folders under `games/` hold only rules, content and config. See [ADR 0005](docs/decisions/0005-engine-game-split-and-configurable-numbers.md).
 - Simulation positions are whole millimetres (integers). No floats in game rules or anything that changes outcomes.
 - No hard-coded gameplay, timing or network numbers. Each has an `EngineConfig` default and is overridable in `games/<game>/config/game.json`.
