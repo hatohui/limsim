@@ -20,7 +20,7 @@
 - `src/` contains zero rendering, input, audio, or platform SDK code.
 - Simulation is deterministic; all randomness goes through the seeded RNG in `libs/core`.
 - Native engine consumers only see `src/api/include/hatogin/hatogin.h` (`extern "C"`, C types only).
-- Game content (substances, reactions, tests, machines, clients) lives in `content/data/`, not hardcoded in C++.
+- Game content (substances, reactions, tests, machines, clients) lives in `games/limsim/content/`, not hardcoded in C++.
 - Split code into small, single-responsibility files.
 
 ## Layout

@@ -15,7 +15,7 @@ type: Feature
 
 - **C++ modules** (`core`, `sim`, `net`, `save`, `api`, `server`):
 - **Unity client** (visuals, audio, input/UI only):
-- **Game data** (`content/data/`):
+- **Game data** (`games/limsim/content/`):
 
 ## Server State Impact
 

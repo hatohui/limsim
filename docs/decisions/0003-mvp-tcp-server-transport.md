@@ -15,3 +15,4 @@ For MVP, Unity communicates exclusively with `apps/server` over TCP using the ND
 - Single client-server integration path to build, debug, and verify during MVP.
 - Headless server (`apps/server`) acts as the authoritative simulation host from day one, supporting multiple concurrent clients (e.g., Unity + CLI debug inspector).
 - `apps/server` and future `src/api` stay thin adapters over the same `libs/core` and `libs/sim` command/snapshot types.
+- Multiplayer is more clients on the same server; lockstep is not used ([0006](0006-multiplayer-server-authoritative.md)).

@@ -1,4 +1,4 @@
-# 0005: Memory residency policy and opt-in PostgreSQL persistence
+# 0007: Memory residency policy and opt-in PostgreSQL persistence
 
 Status: accepted (2026-12-10)
 
