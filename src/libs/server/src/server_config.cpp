@@ -68,10 +68,8 @@ std::optional<std::string> content_dir_warning(const std::filesystem::path& dir)
     if (std::filesystem::exists(dir, ec)) {
         return std::nullopt;
     }
-    std::string warning = "Content directory not found: ";
-    warning += dir.string();
-    warning += "; running with no content. Set HATOGIN_CONTENT_DIR to override.";
-    return warning;
+    return std::string("Content directory not found; running with no content. Check "
+                       "HATOGIN_CONTENT_DIR or the working directory.");
 }
 
 ServerConfig load_server_config(std::string_view default_content_dir) {

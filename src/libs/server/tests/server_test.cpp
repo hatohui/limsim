@@ -70,12 +70,13 @@ TEST_CASE("content dir env override beats game default") {
           "/data/x");
 }
 
-TEST_CASE("missing content dir produces a warning naming it") {
+TEST_CASE("missing content dir produces a warning that does not echo the path") {
     const auto missing = std::filesystem::temp_directory_path() / "hatogin_no_such_content_dir";
     std::filesystem::remove_all(missing);
     const auto warning = hatogin::server::content_dir_warning(missing);
     REQUIRE(warning.has_value());
-    CHECK(warning->find("hatogin_no_such_content_dir") != std::string::npos);
+    CHECK(warning->find("HATOGIN_CONTENT_DIR") != std::string::npos);
+    CHECK(warning->find("hatogin_no_such_content_dir") == std::string::npos);
     CHECK(
         !hatogin::server::content_dir_warning(std::filesystem::temp_directory_path()).has_value());
 }

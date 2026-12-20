@@ -52,7 +52,7 @@ int run_server(const GameDefinition& game) {
               << std::flush;
 
     if (const auto warning = content_dir_warning(config.content_dir); warning.has_value()) {
-        std::cerr << "[server] " << sanitize_for_log(*warning) << '\n' << std::flush;
+        std::cerr << "[server] " << *warning << '\n' << std::flush;
     }
 
     hatogin::core::Engine engine;
