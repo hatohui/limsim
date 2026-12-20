@@ -1,6 +1,6 @@
-# Simulation Module Index (`libs/sim`)
+# LIMSIM Simulation Index (`games/limsim/sim`)
 
-`src/libs/sim/` — LIMSIM-specific simulation rules and domain state (becomes `games/limsim/sim`). Movement and collision are engine concerns in `libs/world`. Depends strictly on `libs/core` (never on `save`, `net`, or rendering/platform SDKs).
+`games/limsim/sim/` (target `limsim_sim`, namespace `limsim::sim`): LIMSIM rule modules, registered through `limsim::sim::register_modules()`. Movement and collision are engine concerns in `libs/world`. Depends on `libs/core` and `libs/world` only (never on `save`, `net`, or rendering/platform SDKs).
 
 ## Contents
 

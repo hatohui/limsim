@@ -16,19 +16,19 @@ Updated continuously and synced to clients on tick or state change.
 ### Host Diagnostics (`apps/server`)
 - `server_rss_kb` (`uint64`) : server process resident memory (RSS) in KiB for dev mode leak inspection (not persisted)
 
-### Player (`libs/sim`)
+### Player (`libs/world`)
 - `position` (`x, y, z`, `int32` millimetres) : player's location in the world; Y up, X east, Z north
 - `facing` (`uint16` yaw, 65,536 = one turn) : player's facing direction; 0 faces +Z, increases clockwise seen from above
 - `velocity` (`x, y, z`, `int32` mm per tick) : current movement vector
 - `held_object_id` (optional `uint64`) : object currently carried by the player
 
-### Dynamic World Objects (`libs/sim`)
+### Dynamic World Objects (`libs/world`)
 - `objects[].object_id` (`uint64`) : runtime entity identifier
 - `objects[].position` (`x, y, z`, `int32` mm) : object's location when placed in the world
 - `objects[].holder_id` (optional `uint64`) : entity currently holding the object
 - `objects[].expires_at_tick` (optional `uint64`) : tick when the sample/supply expires
 
-### NPCs and Timed Quests (`libs/sim`)
+### NPCs and Timed Quests (`games/limsim/sim`)
 - `npcs[].npc_id` (`uint64`) : runtime NPC identifier
 - `npcs[].position` (`x, y, z`, `int32` mm) : NPC's location
 - `npcs[].active_quest.quest_id` (`uint64`) : active quest instance identifier
@@ -36,7 +36,7 @@ Updated continuously and synced to clients on tick or state change.
 - `npcs[].active_quest.expires_at_tick` (`uint64`) : tick when the quest bubble expires
 - `npcs[].active_quest.state` (`enum`) : `offered | accepted | completed | expired`
 
-### Economy and Active Slots (`libs/sim`)
+### Economy and Active Slots (`games/limsim/sim`)
 - `money` (`int64`) : current lab balance
 - `inventory_slots[]` (`object_id` / `item_id`, `count`) : current hotbar/inventory slot contents
 

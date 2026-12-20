@@ -35,7 +35,7 @@ jobs:
             relevant:
               - "src/**"
               - "cmake/**"
-              - "content/**"
+              - "games/**"
               - "CMakeLists.txt"
               - "CMakePresets.json"
               - ".clang-format"
@@ -58,13 +58,13 @@ jobs:
           version: 1.0
 
       - name: Check formatting
-        run: git ls-files 'src/*.h' 'src/*.hpp' 'src/*.cpp' | xargs --no-run-if-empty clang-format --dry-run --Werror
+        run: git ls-files 'src/*.h' 'src/*.hpp' 'src/*.cpp' 'games/*.h' 'games/*.hpp' 'games/*.cpp' | xargs --no-run-if-empty clang-format --dry-run --Werror
 
       - name: Configure
         run: cmake --preset linux-clang-release -DHATOGIN_BUILD_TESTS=OFF -DCMAKE_C_COMPILER=clang-19 -DCMAKE_CXX_COMPILER=clang++-19
 
       - name: Run clang-tidy
-        run: git ls-files 'src/*.cpp' ':!*tests/*' | xargs --no-run-if-empty run-clang-tidy-19 -quiet -clang-tidy-binary clang-tidy-19 -p build/linux-clang-release
+        run: git ls-files 'src/*.cpp' 'games/*.cpp' ':!*tests/*' | xargs --no-run-if-empty run-clang-tidy-19 -quiet -clang-tidy-binary clang-tidy-19 -p build/linux-clang-release
 
   compile:
     name: compile (${{ matrix.label }})
@@ -149,7 +149,7 @@ jobs:
         run: cmake --workflow --preset linux-gcc-coverage
 
       - name: Write the coverage report
-        run: gcovr --root . --filter 'src/(libs|api)/' --exclude 'src/(.*/)?tests/' --sonarqube build/coverage.xml "$BUILD_DIR"
+        run: gcovr --root . --filter 'src/(libs|api)/' --filter 'games/' --exclude '(src|games)/(.*/)?tests/' --sonarqube build/coverage.xml "$BUILD_DIR"
 
       - name: Upload the analysis inputs
         uses: actions/upload-artifact@v7

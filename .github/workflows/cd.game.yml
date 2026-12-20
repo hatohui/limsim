@@ -14,7 +14,7 @@ on:
     paths:
       - "unity/**"
       - "src/**"
-      - "content/**"
+      - "games/**"
       - "cmake/**"
       - "CMakeLists.txt"
       - "CMakePresets.json"

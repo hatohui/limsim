@@ -9,7 +9,7 @@
 
 ## Dependencies
 
-- `core::EngineState` (and `libs/sim` serializable state), OS sockets inside `pg_client.cpp`
+- `core::EngineState` (and game module serializable state), OS sockets inside `pg_client.cpp`
 
 ## Technical Behavior
 

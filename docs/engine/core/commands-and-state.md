@@ -20,7 +20,7 @@
 - Dispatched in `Engine::apply_commands()` via `std::visit` with compile-time exhaustiveness ([command-event-sim.md](../../patterns/command-event-sim.md)).
 
 ### State (`EngineState` / `EngineSnapshot`)
-- `EngineState` holds kernel clock state only: `tick`, `sim_time_ms`, `paused`. Domain gameplay state lives inside `libs/sim` modules.
+- `EngineState` holds kernel clock state only: `tick`, `sim_time_ms`, `paused`. Domain gameplay state lives inside `games/limsim/sim` modules.
 - `EngineSnapshot` pairs `EngineState` with monotonic `revision` (`std::uint64_t`) for change detection across `libs/save` and `apps/server`.
 
 ## What It Affects

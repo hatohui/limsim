@@ -21,7 +21,7 @@
 
 | Field / Change | Affects |
 |---|---|
-| `timestep_duration` | Fixed `dt` passed to `Engine::update()`, deterministic `sim_time_ms` derivation (`tick * timestep_duration`), and all timers/expiry in `libs/sim` |
+| `timestep_duration` | Fixed `dt` passed to `Engine::update()`, deterministic `sim_time_ms` derivation (`tick * timestep_duration`), and all timers/expiry in `games/limsim/sim` |
 | `time_scale` | Speeds up or slows down fixed-step execution rate relative to wall time without changing per-tick `dt` |
 | `max_frame_time` | Caps maximum steps executed per wakeup after a stall |
 

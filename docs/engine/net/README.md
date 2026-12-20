@@ -1,6 +1,6 @@
 # Networking Module Index (`libs/net`)
 
-`src/libs/net/` — cross-platform TCP transport and wire protocol. Depends on `libs/core` (and `libs/sim`); never includes `libs/save`.
+`src/libs/net/` — cross-platform TCP transport and wire protocol. Depends on `libs/core`; never includes `libs/save`.
 
 ## Contents
 

@@ -1,7 +1,6 @@
 add_subdirectory(libs/core)
 add_subdirectory(libs/content)
 add_subdirectory(libs/world)
-add_subdirectory(libs/sim)
 add_subdirectory(libs/save)
 
 if(HATOGIN_BUILD_NET)

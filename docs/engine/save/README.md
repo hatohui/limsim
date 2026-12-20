@@ -1,6 +1,6 @@
 # Persistence Module Index (`libs/save`)
 
-`src/libs/save/` — background persistence and versioned state storage. Depends on `libs/core` (and `libs/sim`); never includes `libs/net`.
+`src/libs/save/` — background persistence and versioned state storage. Depends on `libs/core`; never includes `libs/net`.
 
 ## Contents
 

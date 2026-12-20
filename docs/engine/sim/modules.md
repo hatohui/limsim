@@ -1,14 +1,15 @@
-# Module: `sim` Domain Modules
+# Module: LIMSIM Domain Modules
 
-`libs/sim` holds LIMSIM game rules and becomes `games/limsim/sim` ([ADR 0005](../../decisions/0005-engine-game-split-and-configurable-numbers.md)). Generic spatial systems are not game rules: movement, collision, interaction, carrying and slot containers belong to hatogin `libs/world` ([world/README.md](../world/README.md)). The `player` row below lists only what LIMSIM adds on top.
+`games/limsim/sim` holds LIMSIM game rules ([ADR 0005](../../decisions/0005-engine-game-split-and-configurable-numbers.md)). Generic spatial systems are not game rules: movement, collision, interaction, carrying and slot containers belong to hatogin `libs/world` ([world/README.md](../world/README.md)). The `player` row below lists only what LIMSIM adds on top.
 
 ## Owned Directories
 
-`src/libs/sim/src/` organizes game logic into focused domain modules (`lab/`, `samples/`, `chemistry/`, `business/`, `missions/`, expanding with `story/` to mirror `docs/game/mechanics/`). There is no LIMSIM movement or collision module; that is the engine `MovementModule`.
+`games/limsim/sim/src/` organizes game logic into focused domain modules (`lab/`, `samples/`, `chemistry/`, `business/`, `missions/`, expanding with `story/` to mirror `docs/game/mechanics/`). There is no LIMSIM movement or collision module; that is the engine `MovementModule`.
 
 ## Dependencies
 
-- `libs/core` (`EngineClock`, `tick_t`, seeded RNG, command/event primitives)
+- `libs/core` (`EngineClock`, `tick_t`, seeded RNG, command primitives)
+- `libs/world` (`World`, `EventBus`; the server registers the event flush after these modules)
 - Immutable `ContentCatalog` loaded from `games/limsim/content/` ([data-driven-content.md](../../patterns/data-driven-content.md))
 
 ## Module Responsibilities and Impact

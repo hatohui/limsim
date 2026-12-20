@@ -7,7 +7,7 @@
 
 ## Dependencies
 
-- Links `libs/core`, `libs/sim`, `libs/save` internally; public header has zero C++ or STL includes.
+- Links `libs/core`, `libs/content`, `libs/world`, `libs/save` internally; public header has zero C++ or STL includes.
 
 ## Technical Behavior
 
