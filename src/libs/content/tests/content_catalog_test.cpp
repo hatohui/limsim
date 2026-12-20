@@ -26,8 +26,7 @@ TEST_CASE("content catalog registers, looks up, and loads directory entries") {
     REQUIRE(water != nullptr);
     CHECK(water->raw_json == R"({"name":"Water"})");
 
-    const auto temp_dir =
-        std::filesystem::temp_directory_path() / "hatogin_content_catalog_test";
+    const auto temp_dir = std::filesystem::temp_directory_path() / "hatogin_content_catalog_test";
     std::filesystem::remove_all(temp_dir);
     std::filesystem::create_directories(temp_dir / "quests" / "nested");
     {
