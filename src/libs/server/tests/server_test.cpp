@@ -1,0 +1,67 @@
+#include <hatogin/core/engine.hpp>
+#include <hatogin/server/game_definition.hpp>
+#include <hatogin/server/run_server.hpp>
+#include <hatogin/server/server_config.hpp>
+#include <hatogin/world/world.hpp>
+
+#include <doctest/doctest.h>
+
+#include <cstddef>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+
+namespace {
+
+// Records how many events were pending when it ticked.
+class EventCountModule final : public hatogin::core::ISimModule {
+  public:
+    EventCountModule(const hatogin::world::EventBus& events, std::size_t& seen)
+        : events_(&events), seen_(&seen) {}
+
+    [[nodiscard]] std::string_view name() const override {
+        return "event_count";
+    }
+    void on_command(const hatogin::core::ModuleCommand& /*command*/,
+                    hatogin::core::TickContext& /*ctx*/) override {}
+    void on_tick(hatogin::core::TickContext& /*ctx*/) override {
+        *seen_ = events_->events().size();
+    }
+    void on_reset() override {}
+
+  private:
+    const hatogin::world::EventBus* events_;
+    std::size_t* seen_;
+};
+
+} // namespace
+
+TEST_CASE("event flush registers after game modules") {
+    std::size_t seen_events = 0;
+    const hatogin::server::GameDefinition game{
+        .name = "test",
+        .default_content_dir = "content",
+        .register_modules =
+            [&seen_events](hatogin::core::Engine& engine, hatogin::world::World& world) {
+                engine.register_module(
+                    std::make_unique<EventCountModule>(world.events, seen_events));
+            },
+    };
+    hatogin::core::Engine engine;
+    hatogin::world::World world;
+    hatogin::server::register_all_modules(game, engine, world);
+    CHECK(engine.module_count() == 2);
+
+    world.events.emit({.source = "t", .type = "x", .payload = ""});
+    engine.step_once();
+    CHECK(seen_events == 1);
+    CHECK(world.events.events().empty());
+}
+
+TEST_CASE("content dir env override beats game default") {
+    CHECK(hatogin::server::resolve_content_dir(std::nullopt, "games/limsim/content") ==
+          "games/limsim/content");
+    CHECK(hatogin::server::resolve_content_dir(std::string{"/data/x"}, "games/limsim/content") ==
+          "/data/x");
+}

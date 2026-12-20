@@ -1,6 +1,6 @@
 # Engine Index
 
-Module-by-module technical specifications for the C++23 `hatogin` engine, a reusable, game-agnostic engine (`src/libs/`, `src/api/`, `src/apps/server/`). Games built on it live in `games/` and only supply rules, content and config ([ADR 0005](../decisions/0005-engine-game-split-and-configurable-numbers.md)). Each module doc records what it owns, how it executes, and what downstream modules it affects.
+Module-by-module technical specifications for the C++23 `hatogin` engine, a reusable, game-agnostic engine (`src/libs/`, `src/api/`). Games built on it live in `games/` and only supply rules, content and config ([ADR 0005](../decisions/0005-engine-game-split-and-configurable-numbers.md)). Each module doc records what it owns, how it executes, and what downstream modules it affects.
 
 ## Folders
 
@@ -13,7 +13,7 @@ Module-by-module technical specifications for the C++23 `hatogin` engine, a reus
 | [net/](net/README.md) | `libs/net` | Wire protocol and TCP sockets | Text line parsing/formatting, socket timeout semantics, and client-facing wire contract |
 | [save/](save/README.md) | `libs/save` | Persistence worker and state stores | Background dirty-flush loop, `StateStore` / `PgStateStore` contract, and snapshot versioning |
 | [api/](api/README.md) | `src/api` | Native C ABI surface | `hatogin.h` exports, opaque handles, and C boundary constraints |
-| [server/](server/README.md) | `apps/server` | Headless server composition root | Accept loop, per-client broadcaster thread, command dispatch, and wiring between `core`, `net`, and `save` |
+| [server/](server/README.md) | `libs/server` (`hatogin_server`) | Headless server library with the `GameDefinition` hook | `run_server()`, accept loop, per-client broadcaster thread, command dispatch, and wiring between `core`, `net`, and `save` |
 
 Configuration of every engine number: [core/engine-config.md](core/engine-config.md).
 

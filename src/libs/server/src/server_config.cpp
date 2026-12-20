@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <limits>
 #include <string>
+#include <utility>
 
 namespace hatogin::server {
 
@@ -56,7 +57,12 @@ std::optional<std::uint16_t> parse_port(std::string_view raw) {
     return static_cast<std::uint16_t>(parsed);
 }
 
-ServerConfig load_server_config() {
+std::string resolve_content_dir(std::optional<std::string> env_value,
+                                std::string_view default_content_dir) {
+    return std::move(env_value).value_or(std::string(default_content_dir));
+}
+
+ServerConfig load_server_config(std::string_view default_content_dir) {
     std::optional<save::PgConfig> pg;
     if (const auto host = read_env("PGHOST"); host.has_value()) {
         pg = save::PgConfig{
@@ -71,7 +77,7 @@ ServerConfig load_server_config() {
     return {
         .pg = std::move(pg),
         .port = env_port("HATOGIN_PORT", 7777),
-        .content_dir = env_or("HATOGIN_CONTENT_DIR", "content/data"),
+        .content_dir = resolve_content_dir(read_env("HATOGIN_CONTENT_DIR"), default_content_dir),
         .verbose_logs = env_verbose(),
     };
 }
