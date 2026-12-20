@@ -7,6 +7,7 @@
 #include <doctest/doctest.h>
 
 #include <cstddef>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
@@ -64,4 +65,14 @@ TEST_CASE("content dir env override beats game default") {
           "games/limsim/content");
     CHECK(hatogin::server::resolve_content_dir(std::string{"/data/x"}, "games/limsim/content") ==
           "/data/x");
+}
+
+TEST_CASE("missing content dir produces a warning naming it") {
+    const auto missing = std::filesystem::temp_directory_path() / "hatogin_no_such_content_dir";
+    std::filesystem::remove_all(missing);
+    const auto warning = hatogin::server::content_dir_warning(missing);
+    REQUIRE(warning.has_value());
+    CHECK(warning->find("hatogin_no_such_content_dir") != std::string::npos);
+    CHECK(
+        !hatogin::server::content_dir_warning(std::filesystem::temp_directory_path()).has_value());
 }

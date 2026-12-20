@@ -58,6 +58,11 @@ int run_server(const GameDefinition& game) {
               << " verbose=" << (config.verbose_logs ? "true" : "false") << '\n'
               << std::flush;
 
+    std::cout << "[server] Content dir=" << config.content_dir << '\n' << std::flush;
+    if (const auto warning = content_dir_warning(config.content_dir); warning.has_value()) {
+        std::cerr << "[server] " << *warning << '\n' << std::flush;
+    }
+
     hatogin::core::Engine engine;
     hatogin::world::World world;
     std::string content_error;

@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <limits>
 #include <string>
+#include <system_error>
 #include <utility>
 
 namespace hatogin::server {
@@ -60,6 +61,17 @@ std::optional<std::uint16_t> parse_port(std::string_view raw) {
 std::string resolve_content_dir(std::optional<std::string> env_value,
                                 std::string_view default_content_dir) {
     return std::move(env_value).value_or(std::string(default_content_dir));
+}
+
+std::optional<std::string> content_dir_warning(const std::filesystem::path& dir) {
+    std::error_code ec;
+    if (std::filesystem::exists(dir, ec)) {
+        return std::nullopt;
+    }
+    std::string warning = "Content directory not found: ";
+    warning += dir.string();
+    warning += "; running with no content. Set HATOGIN_CONTENT_DIR to override.";
+    return warning;
 }
 
 ServerConfig load_server_config(std::string_view default_content_dir) {

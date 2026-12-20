@@ -25,6 +25,7 @@ RUN useradd --system --uid 10001 --no-create-home hatogin
 
 WORKDIR /app
 COPY --from=builder /src/build/linux-clang-release/games/limsim/server/limsim_server /app/limsim_server
+COPY --from=builder /src/games/limsim/content /app/games/limsim/content
 
 USER hatogin
 EXPOSE 7777

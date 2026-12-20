@@ -52,6 +52,7 @@ runs:
           '@echo off' \
           'setlocal' \
           'set ROOT=%~dp0' \
+          'set "HATOGIN_CONTENT_DIR=%ROOT%server\content"' \
           'start "" /B "%ROOT%server\limsim_server.exe"' \
           '"%ROOT%Limsim.exe"' \
           'taskkill /IM limsim_server.exe /F >nul 2>&1' \
@@ -73,7 +74,7 @@ runs:
           '#!/usr/bin/env bash' \
           'set -euo pipefail' \
           'ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"' \
-          '"$ROOT/server/limsim_server" &' \
+          'HATOGIN_CONTENT_DIR="$ROOT/server/content" "$ROOT/server/limsim_server" &' \
           'SERVER_PID=$!' \
           'trap '\''kill "$SERVER_PID" 2>/dev/null || true'\'' EXIT' \
           '"$ROOT/Limsim.x86_64"' \
