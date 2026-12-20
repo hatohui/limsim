@@ -1,10 +1,10 @@
 #include <hatogin/net/socket_init.hpp>
 #include <hatogin/save/persistence_worker.hpp>
 #include <hatogin/save/pg_state_store.hpp>
+#include <hatogin/server/log_text.hpp>
 #include <hatogin/server/run_server.hpp>
 #include <hatogin/server/server_app.hpp>
 #include <hatogin/server/server_config.hpp>
-#include <hatogin/world/event_flush_module.hpp>
 
 #include <atomic>
 #include <csignal>
@@ -38,13 +38,6 @@ void handle_signal(int /*signal*/) {
 
 namespace hatogin::server {
 
-void register_all_modules(const GameDefinition& game, core::Engine& engine, world::World& world) {
-    if (game.register_modules) {
-        game.register_modules(engine, world);
-    }
-    engine.register_module(world::make_event_flush_module(world.events));
-}
-
 int run_server(const GameDefinition& game) {
     const hatogin::net::SocketGuard sockets;
     if (!sockets.ok()) {
@@ -58,16 +51,18 @@ int run_server(const GameDefinition& game) {
               << " verbose=" << (config.verbose_logs ? "true" : "false") << '\n'
               << std::flush;
 
-    std::cout << "[server] Content dir=" << config.content_dir << '\n' << std::flush;
+    std::cout << "[server] Content dir=" << sanitize_for_log(config.content_dir) << '\n'
+              << std::flush;
     if (const auto warning = content_dir_warning(config.content_dir); warning.has_value()) {
-        std::cerr << "[server] " << *warning << '\n' << std::flush;
+        std::cerr << "[server] " << sanitize_for_log(*warning) << '\n' << std::flush;
     }
 
     hatogin::core::Engine engine;
     hatogin::world::World world;
     std::string content_error;
     if (!world.catalog.load_directory(config.content_dir, content_error)) {
-        std::cerr << "[server] Failed to load content catalog: " << content_error << '\n'
+        std::cerr << "[server] Failed to load content catalog: " << sanitize_for_log(content_error)
+                  << '\n'
                   << std::flush;
         return 1;
     }

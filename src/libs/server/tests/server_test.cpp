@@ -1,5 +1,6 @@
 #include <hatogin/core/engine.hpp>
 #include <hatogin/server/game_definition.hpp>
+#include <hatogin/server/log_text.hpp>
 #include <hatogin/server/run_server.hpp>
 #include <hatogin/server/server_config.hpp>
 #include <hatogin/world/world.hpp>
@@ -75,4 +76,11 @@ TEST_CASE("missing content dir produces a warning naming it") {
     CHECK(warning->find("hatogin_no_such_content_dir") != std::string::npos);
     CHECK(
         !hatogin::server::content_dir_warning(std::filesystem::temp_directory_path()).has_value());
+}
+
+TEST_CASE("log text replaces control characters") {
+    CHECK(hatogin::server::sanitize_for_log("games/limsim/content") == "games/limsim/content");
+    CHECK(hatogin::server::sanitize_for_log("a\nb\rc\td") == "a?b?c?d");
+    CHECK(hatogin::server::sanitize_for_log(std::string_view{"x\0y", 3}) == "x?y");
+    CHECK(hatogin::server::sanitize_for_log("\x7f") == "?");
 }

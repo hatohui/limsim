@@ -2,8 +2,8 @@
 
 ## Owned Files and Types
 
-- `src/libs/server/include/hatogin/server/{game_definition,run_server,server_app,server_config,process_memory}.hpp`
-- `src/libs/server/src/{run_server,server_app,server_config,process_memory}.cpp`
+- `src/libs/server/include/hatogin/server/{game_definition,log_text,run_server,server_app,server_config,process_memory}.hpp`
+- `src/libs/server/src/{log_text,register_modules,run_server,server_app,server_config,process_memory}.cpp`
 - Types: `hatogin::server::GameDefinition`, `hatogin::server::ServerApp`, `hatogin::server::ServerConfig`
 
 ## Dependencies
@@ -43,4 +43,5 @@ Calls `net::parse_client_line(line)` and routes by `net::message_kind`:
 
 - `hatogin_server` holds no game rules; a game's executable is only a `main()` that calls `run_server()`. No raw wire literals, no direct SQL.
 - All writes to a client socket are serialized by `send_mutex`.
+- Text from the environment or disk (content dir, content errors) is logged through `sanitize_for_log()`, which replaces control characters.
 - Persistence dirty-tracking is owned by `save::PersistenceWorker` via `engine_.state_revision()`, not coupled to connected clients.
