@@ -1,0 +1,16 @@
+# Content Module Index (`libs/content`)
+
+`src/libs/content/`: game-agnostic loading of a game's content definitions. Depends on `libs/core` only; any game uses it through `libs/world`.
+
+## Owns
+
+- `ContentCatalog`: an immutable-after-load registry of `<content_dir>/<category>/<id>.json` files, kept as raw JSON text. A missing content directory loads as empty; an empty file or a duplicate `category/id` fails the load.
+- Lookup by `category` and `id`, and per-category and total counts.
+
+Field validation against a schema, with file and field in every error, arrives with the JSON library in ENGINE 14 ([data-driven-content.md](../../patterns/data-driven-content.md)).
+
+## Contents
+
+| File | Info you can find |
+|---|---|
+| (this README) | `libs/content` ownership and loading rules |

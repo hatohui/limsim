@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace hatogin::sim {
+namespace hatogin::content {
 
 struct ContentEntry {
     std::string category;
@@ -14,7 +14,7 @@ struct ContentEntry {
     std::string raw_json;
 };
 
-// Immutable-after-load registry for game definitions read from content/data/<category>/<id>.json.
+// Immutable-after-load registry for game definitions read from <content_dir>/<category>/<id>.json.
 class ContentCatalog {
   public:
     bool register_entry(std::string category, std::string id, std::string raw_json);
@@ -31,4 +31,4 @@ class ContentCatalog {
     std::size_t total_count_ = 0;
 };
 
-} // namespace hatogin::sim
+} // namespace hatogin::content

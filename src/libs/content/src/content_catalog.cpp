@@ -1,11 +1,11 @@
-#include <hatogin/sim/content_catalog.hpp>
+#include <hatogin/content/content_catalog.hpp>
 
 #include <fstream>
 #include <iterator>
 #include <system_error>
 #include <utility>
 
-namespace hatogin::sim {
+namespace hatogin::content {
 
 bool ContentCatalog::register_entry(std::string category, std::string id, std::string raw_json) {
     if (category.empty() || id.empty() || raw_json.empty()) {
@@ -96,4 +96,4 @@ std::size_t ContentCatalog::total_count() const {
     return total_count_;
 }
 
-} // namespace hatogin::sim
+} // namespace hatogin::content

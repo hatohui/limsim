@@ -7,6 +7,7 @@ Module-by-module technical specifications for the C++23 `hatogin` engine, a reus
 | Folder | Target | Holds | Info you can find |
 |---|---|---|---|
 | [core/](core/README.md) | `libs/core` | Clock, tick loop, commands, state, determinism | Fixed-timestep math, mutex/threading boundaries, command queue drain, state mutation, and RNG/ID rules |
+| [content/](content/README.md) | `libs/content` | Content catalog for any game | Loading `<content_dir>/<category>/<id>.json`, lookup and load errors |
 | [world/](world/README.md) | `libs/world` (planned) | Entities, rooms, colliders, movement, interaction, carry, containers, sessions | Engine-owned spatial systems, `MovementModule`, multiplayer sessions, reconnect and prediction contract |
 | [sim/](sim/README.md) | `libs/sim` (becomes `games/limsim/sim`) | LIMSIM domain simulation modules | Module ownership (`player`, `lab`, `samples`, `chemistry`, `business`, `missions`, `story`), phase order, and cross-module event impact |
 | [net/](net/README.md) | `libs/net` | Wire protocol and TCP sockets | Text line parsing/formatting, socket timeout semantics, and client-facing wire contract |
